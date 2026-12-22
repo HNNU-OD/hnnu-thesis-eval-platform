@@ -429,12 +429,35 @@
       <div v-if="activeAnno.type !== 'box' && activeAnno.type !== 'note'" class="pop-quote">“{{ activeAnno.quote }}”</div>
 
       <div ref="threadRef" class="pop-thread">
-        <div v-for="m in activeAnno.messages" :key="m.id" class="msg" :class="{ 'is-ai': m.role === 'ai' }">
+        <div v-for="m in activeAnno.messages" :key="m.id" class="msg" :class="{ 'is-ai': m.role === 'ai', 'is-editing': editingMsgId === m.id }">
           <div class="msg-head">
             <span class="msg-author" :class="{ ai: m.role === 'ai' }">{{ m.role === 'ai' ? 'AI 助手' : m.author }}</span>
             <span class="msg-time">{{ timeAgo(m.time) }}</span>
+            <button
+              v-if="m.role !== 'ai' && !readOnly"
+              class="msg-edit-btn"
+              type="button"
+              title="修改批注"
+              @click="startEditMessage(m)"
+            >
+              <el-icon :size="12"><EditPen /></el-icon>
+            </button>
           </div>
-          <div class="msg-text">{{ m.text }}</div>
+          <template v-if="editingMsgId === m.id">
+            <textarea
+              v-model="editingText"
+              class="msg-edit-input"
+              rows="2"
+              placeholder="修改批注内容"
+              @keydown.esc.stop.prevent="cancelEditMessage"
+              @keydown.enter.exact.prevent="saveEditMessage"
+            ></textarea>
+            <div class="msg-edit-actions">
+              <button class="msg-cancel-btn" type="button" @click="cancelEditMessage">取消</button>
+              <button class="msg-save-btn" type="button" :disabled="!editingText.trim()" @click="saveEditMessage">保存修改</button>
+            </div>
+          </template>
+          <div v-else class="msg-text">{{ m.text }}</div>
         </div>
         <div v-if="aiThinking && aiThinkingId === activeAnno.id" class="msg is-ai">
           <div class="msg-head"><span class="msg-author ai">AI 助手</span></div>
@@ -1258,6 +1281,8 @@ const anchorOffset = ref(null)
 const popoverRef = ref(null)
 const threadRef = ref(null)
 const popText = ref('')
+const editingMsgId = ref('')
+const editingText = ref('')
 const aiThinking = ref(false)
 const aiThinkingId = ref('')
 
@@ -1265,6 +1290,7 @@ function openAnnoById(id, e) {
   if (readOnly.value) return
   const a = curAnnos.value.find((x) => x.id === id)
   if (!a) return
+  cancelEditMessage()
   hideSelToolbar()
   colorMenuOpen.value = false
   let rect = null
@@ -1282,6 +1308,7 @@ function openAnnoById(id, e) {
 }
 
 function closePopover() {
+  cancelEditMessage()
   activeId.value = ''
   popText.value = ''
   anchorRect.value = null
@@ -1415,6 +1442,45 @@ function sendComment(askAi) {
   persistAnnos()
   if (askAi) pushAIMessage(anno, text)
   scrollThreadBottom()
+}
+
+function startEditMessage(m) {
+  if (readOnly.value || !m || m.role === 'ai') return
+  editingMsgId.value = m.id
+  editingText.value = m.text || ''
+  nextTick(() => {
+    const el = document.querySelector('.msg-edit-input')
+    if (el) {
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    }
+  })
+}
+
+function cancelEditMessage() {
+  editingMsgId.value = ''
+  editingText.value = ''
+}
+
+function saveEditMessage() {
+  if (readOnly.value || !activeAnno.value || !editingMsgId.value) return
+  const text = editingText.value.trim()
+  if (!text) {
+    ElMessage.warning('请输入批注内容')
+    return
+  }
+  const anno = activeAnno.value
+  const msg = anno.messages.find((m) => m.id === editingMsgId.value)
+  if (!msg) {
+    cancelEditMessage()
+    return
+  }
+  msg.text = text
+  // 快速便签的首条消息就是便签正文，同步更新预览与搜索内容
+  if (anno.type === 'note' && anno.messages[0]?.id === msg.id) anno.quote = text
+  persistAnnos()
+  cancelEditMessage()
+  ElMessage.success('批注已修改')
 }
 
 /* ============================== 右侧栏：批注列表 / 快速便签 ============================== */
@@ -2131,7 +2197,28 @@ onBeforeUnmount(() => {
 .msg-head { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 2px; }
 .msg-author { font-weight: 600; color: #1f2328; }
 .msg-author.ai { color: #6b4ef5; }
-.msg-time { font-size: 11px; color: #9aa0a8; }
+.msg-time { flex: 1; font-size: 11px; color: #9aa0a8; }
+.msg-edit-btn {
+  width: 22px; height: 22px; padding: 0; border: none; border-radius: 6px; background: transparent;
+  color: #9aa0a8; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.msg-edit-btn:hover { background: #f2f3f5; color: #1f2328; }
+.msg-edit-input {
+  width: 100%; min-height: 54px; box-sizing: border-box; padding: 7px 9px;
+  border: 1px solid #d9dde4; border-radius: 8px; outline: none; resize: vertical;
+  background: #fff; color: #1f2328; font-family: inherit; font-size: 12.8px; line-height: 1.65;
+}
+.msg-edit-input:focus { border-color: #17191c; box-shadow: 0 0 0 2px rgba(23, 25, 28, 0.08); }
+.msg-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.msg-cancel-btn, .msg-save-btn {
+  height: 26px; padding: 0 10px; border-radius: 7px; font-size: 11.5px; cursor: pointer;
+}
+.msg-cancel-btn { border: 1px solid #e3e4e8; background: #fff; color: #5b6470; }
+.msg-cancel-btn:hover { background: #f6f7f8; }
+.msg-save-btn { border: none; background: #17191c; color: #fff; font-weight: 600; }
+.msg-save-btn:hover:not(:disabled) { background: #2a2e34; }
+.msg-save-btn:disabled { background: #c9ced6; cursor: default; }
+.msg.is-editing .msg-head { margin-bottom: 6px; }
 .msg-text { font-size: 12.8px; line-height: 1.75; color: #30363d; white-space: pre-wrap; word-break: break-word; }
 .msg-text.thinking { color: #8a919a; }
 .thread-empty { font-size: 12.5px; color: #9aa0a8; line-height: 1.75; padding: 6px 0; }
