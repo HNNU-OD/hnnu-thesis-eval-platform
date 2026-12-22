@@ -917,6 +917,7 @@ function askSelectionAI() {
 const dragRect = ref(null)
 const dragPage = ref(0)
 let dragStart = { x: 0, y: 0 }
+let dragFallbackAnno = null
 const isPanning = ref(false)
 let suppressClickUntil = 0
 function suppressPageClick() {
@@ -931,12 +932,18 @@ let boxDrag = null
 
 function onBoxMouseDown(e, a) {
   if (readOnly.value || e.button !== 0) return
-  const el = e.currentTarget
   const pageEl = pageEls[a.page]
   if (!pageEl) return
   hideSelToolbar()
   colorMenuOpen.value = false
-  openAnnoById(a.id, { currentTarget: el })
+
+  // 框选工具且当前没有选中任何框：在已有框内拖动直接拉出新框（允许重叠）；单击则选中该框
+  if (tool.value === 'box' && !activeId.value) {
+    beginBoxDraw(e, a.page, a)
+    return
+  }
+
+  openAnnoById(a.id, { currentTarget: e.currentTarget })
   const rect = pageEl.getBoundingClientRect()
   if (!rect.width || !rect.height) return
   boxDrag = {
@@ -1058,6 +1065,21 @@ function onViewerMouseDown(e) {
   beginPan(e)
 }
 
+function beginBoxDraw(e, pgNo, fallbackAnno = null) {
+  const el = pageEls[pgNo]
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const sx = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100))
+  const sy = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100))
+  dragPage.value = pgNo
+  dragStart = { x: sx, y: sy }
+  dragFallbackAnno = fallbackAnno
+  dragRect.value = { x: sx, y: sy, w: 0, h: 0 }
+  window.addEventListener('mousemove', onDragMove)
+  window.addEventListener('mouseup', onDragEnd)
+}
+
 function onPageMouseDown(e, pg) {
   if (e.button !== 0) return
   if (e.target.closest && e.target.closest('.anno-note, .popover, .anno-box, .hl')) return
@@ -1077,15 +1099,7 @@ function onPageMouseDown(e, pg) {
   if (tool.value !== 'box') return
   e.preventDefault()
   e.stopPropagation()
-  const el = pageEls[pg.no] || e.currentTarget
-  const rect = el.getBoundingClientRect()
-  const sx = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100))
-  const sy = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100))
-  dragPage.value = pg.no
-  dragStart = { x: sx, y: sy }
-  dragRect.value = { x: sx, y: sy, w: 0, h: 0 }
-  window.addEventListener('mousemove', onDragMove)
-  window.addEventListener('mouseup', onDragEnd)
+  beginBoxDraw(e, pg.no)
 }
 
 function onDragMove(e) {
@@ -1108,9 +1122,15 @@ function onDragEnd() {
   window.removeEventListener('mouseup', onDragEnd)
   const r = dragRect.value
   const pg = dragPage.value
+  const fallback = dragFallbackAnno
   dragRect.value = null
   dragPage.value = 0
-  if (!r || r.w < 2 || r.h < 2) return
+  dragFallbackAnno = null
+  if (!r || r.w < 2 || r.h < 2) {
+    // 在已有框内单击（未拖动）时，选中该框
+    if (fallback) nextTick(() => openAnnoById(fallback.id))
+    return
+  }
   suppressPageClick()
   const anno = addAnno({
     type: 'box',
