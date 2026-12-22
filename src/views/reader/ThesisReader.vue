@@ -217,7 +217,18 @@
                     :data-anno-id="a.id"
                     @mousedown.stop.prevent="onBoxMouseDown($event, a)"
                     @click.stop
-                  ></div>
+                  >
+                    <span
+                      v-for="dir in RESIZE_DIRS"
+                      v-show="activeId === a.id"
+                      :key="dir"
+                      class="anno-handle"
+                      :class="'handle-' + dir"
+                      :style="{ borderColor: colorMeta(a.color).dot }"
+                      @mousedown.stop.prevent="onBoxResizeStart($event, a, dir)"
+                      @click.stop
+                    ></span>
+                  </div>
                   <button
                     v-else-if="a.type === 'note' && showAnno"
                     class="anno-note"
@@ -499,6 +510,7 @@ const colorMap = Object.fromEntries(COLOR_LIST.map((c) => [c.key, c]))
 function colorMeta(key) {
   return colorMap[key] || COLOR_LIST[0]
 }
+const RESIZE_DIRS = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']
 
 const isMobile = ref(typeof window !== 'undefined' && window.innerWidth < 860)
 const panelOpen = ref(typeof window !== 'undefined' ? window.innerWidth >= 1100 : true)
@@ -981,6 +993,79 @@ function onBoxMoveEnd() {
   window.removeEventListener('mouseup', onBoxMoveEnd)
   const d = boxDrag
   boxDrag = null
+  if (d && d.moved) persistAnnos()
+}
+
+/* ---------- 缩放：选中框后拖动 8 个方向的手柄调整大小 ---------- */
+let boxResize = null
+const MIN_BOX_PCT = 2
+
+function onBoxResizeStart(e, a, dir) {
+  if (readOnly.value || e.button !== 0) return
+  const pageEl = pageEls[a.page]
+  if (!pageEl) return
+  const rect = pageEl.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  boxResize = {
+    anno: a,
+    dir,
+    startX: e.clientX,
+    startY: e.clientY,
+    ox: Number(a.x) || 0,
+    oy: Number(a.y) || 0,
+    ow: Number(a.w) || 0,
+    oh: Number(a.h) || 0,
+    pageW: rect.width,
+    pageH: rect.height,
+    moved: false
+  }
+  window.addEventListener('mousemove', onBoxResizeMove)
+  window.addEventListener('mouseup', onBoxResizeEnd)
+}
+
+function onBoxResizeMove(e) {
+  if (!boxResize) return
+  const { dir, pageW, pageH, ox, oy, ow, oh } = boxResize
+  const dx = ((e.clientX - boxResize.startX) / pageW) * 100
+  const dy = ((e.clientY - boxResize.startY) / pageH) * 100
+  let x = ox
+  let y = oy
+  let w = ow
+  let h = oh
+
+  if (dir.includes('e')) {
+    w = clampPct(ow + dx, 100 - ox)
+    w = Math.max(MIN_BOX_PCT, w)
+  }
+  if (dir.includes('s')) {
+    h = clampPct(oh + dy, 100 - oy)
+    h = Math.max(MIN_BOX_PCT, h)
+  }
+  if (dir.includes('w')) {
+    const right = ox + ow
+    x = clampPct(ox + dx, right - MIN_BOX_PCT)
+    w = right - x
+  }
+  if (dir.includes('n')) {
+    const bottom = oy + oh
+    y = clampPct(oy + dy, bottom - MIN_BOX_PCT)
+    h = bottom - y
+  }
+
+  const a = boxResize.anno
+  a.x = +x.toFixed(2)
+  a.y = +y.toFixed(2)
+  a.w = +w.toFixed(2)
+  a.h = +h.toFixed(2)
+  boxResize.moved = true
+  repositionPopover()
+}
+
+function onBoxResizeEnd() {
+  window.removeEventListener('mousemove', onBoxResizeMove)
+  window.removeEventListener('mouseup', onBoxResizeEnd)
+  const d = boxResize
+  boxResize = null
   if (d && d.moved) persistAnnos()
 }
 
@@ -1553,6 +1638,12 @@ function onKeydown(e) {
     if (selToolbar.show) hideSelToolbar()
     else if (colorMenuOpen.value) colorMenuOpen.value = false
     else if (activeId.value) closePopover()
+  } else if (e.key === 'Backspace' && !typing) {
+    const anno = activeAnno.value
+    if (anno && anno.type === 'box') {
+      e.preventDefault()
+      deleteAnno(anno.id)
+    }
   }
 }
 
@@ -1604,6 +1695,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('mouseup', onDragEnd)
   window.removeEventListener('mousemove', onBoxMove)
   window.removeEventListener('mouseup', onBoxMoveEnd)
+  window.removeEventListener('mousemove', onBoxResizeMove)
+  window.removeEventListener('mouseup', onBoxResizeEnd)
   window.removeEventListener('mousemove', onPanMove)
   window.removeEventListener('mouseup', onPanEnd)
   flushAnnoSaves()
@@ -1837,6 +1930,25 @@ onBeforeUnmount(() => {
   z-index: 3; cursor: move;
   box-shadow: 0 0 0 2px rgba(23, 25, 28, 0.3), 0 6px 18px rgba(15, 23, 42, 0.14);
 }
+.anno-handle {
+  position: absolute; width: 14px; height: 14px; z-index: 2; pointer-events: auto;
+}
+.anno-handle::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+  transform: translate(-50%, -50%); box-sizing: border-box; background: #fff;
+  border: 2px solid; border-color: inherit; border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+}
+.handle-n, .handle-s { left: 14px; right: 14px; width: auto; height: 14px; cursor: ns-resize; }
+.handle-w, .handle-e { top: 14px; bottom: 14px; width: 14px; height: auto; cursor: ew-resize; }
+.handle-n { top: -7px; }
+.handle-s { bottom: -7px; }
+.handle-w { left: -7px; }
+.handle-e { right: -7px; }
+.handle-nw { left: -7px; top: -7px; cursor: nwse-resize; }
+.handle-ne { right: -7px; top: -7px; cursor: nesw-resize; }
+.handle-sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
+.handle-se { right: -7px; bottom: -7px; cursor: nwse-resize; }
 .drag-box { border-style: dashed; pointer-events: none; }
 .anno-note {
   position: absolute; transform: translate(-50%, -50%);
