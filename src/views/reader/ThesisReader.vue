@@ -769,13 +769,13 @@ function setZoomMode(mode) {
   zoomMode.value = mode
 }
 
-function scrollToPage(no) {
+function scrollToPage(no, instant = false) {
   const n = Math.min(pages.value.length, Math.max(1, Number(no) || 1))
   const el = pageEls[n]
   const v = viewerRef.value
   if (el && v) {
     const delta = el.getBoundingClientRect().top - v.getBoundingClientRect().top
-    v.scrollTo({ top: Math.max(0, v.scrollTop + delta - 14), behavior: 'smooth' })
+    v.scrollTo({ top: Math.max(0, v.scrollTop + delta - 14), behavior: instant ? 'auto' : 'smooth' })
   }
   currentPage.value = n
   pageInput.value = String(n)
@@ -982,7 +982,7 @@ function onBoxMove(e) {
   const h = Number(a.h) || 0
   a.x = +clampPct(boxDrag.ox + (dx / boxDrag.pageW) * 100, 100 - w).toFixed(2)
   a.y = +clampPct(boxDrag.oy + (dy / boxDrag.pageH) * 100, 100 - h).toFixed(2)
-  repositionPopover()
+  nextTick(repositionPopover)
 }
 
 function onBoxMoveEnd() {
@@ -1055,7 +1055,7 @@ function onBoxResizeMove(e) {
   a.w = +w.toFixed(2)
   a.h = +h.toFixed(2)
   boxResize.moved = true
-  repositionPopover()
+  nextTick(repositionPopover)
 }
 
 function onBoxResizeEnd() {
@@ -1254,6 +1254,7 @@ function onPageClick(e, pg) {
 const activeId = ref('')
 const activeAnno = computed(() => curAnnos.value.find((a) => a.id === activeId.value) || null)
 const anchorRect = ref(null)
+const anchorOffset = ref(null)
 const popoverRef = ref(null)
 const threadRef = ref(null)
 const popText = ref('')
@@ -1274,6 +1275,7 @@ function openAnnoById(id, e) {
     if (el) rect = el.getBoundingClientRect()
   }
   anchorRect.value = rect
+  anchorOffset.value = rect && !isMobile.value && isAnchorVisible(rect) ? computePopoverOffset(rect) : null
   activeId.value = id
   popText.value = ''
   nextTick(scrollThreadBottom)
@@ -1283,12 +1285,34 @@ function closePopover() {
   activeId.value = ''
   popText.value = ''
   anchorRect.value = null
+  anchorOffset.value = null
+}
+
+function isAnchorVisible(r) {
+  return r.bottom > 70 && r.top < window.innerHeight - 8 && r.right > 8 && r.left < window.innerWidth - 8
+}
+
+function computePopoverOffset(r) {
+  const w = 372
+  const maxH = Math.min(560, window.innerHeight - 96)
+  let left = r.right + 14
+  if (left + w > window.innerWidth - 10) left = r.left - w - 14
+  if (left < 10) left = Math.max(10, Math.min(window.innerWidth - w - 10, r.left))
+  let top = r.top - 12
+  // 仅在批注框进入视口时确定一次相对偏移；之后随框一起滚动（可滚出屏幕）
+  top = Math.max(66, Math.min(window.innerHeight - maxH - 10, top))
+  return { x: left - r.left, y: top - r.top }
 }
 
 function repositionPopover() {
   if (!activeId.value) return
   const el = document.querySelector(`[data-anno-id="${activeId.value}"]`)
-  if (el) anchorRect.value = el.getBoundingClientRect()
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  anchorRect.value = r
+  if (!anchorOffset.value && !isMobile.value && isAnchorVisible(r)) {
+    anchorOffset.value = computePopoverOffset(r)
+  }
 }
 
 const popoverStyle = computed(() => {
@@ -1298,13 +1322,15 @@ const popoverStyle = computed(() => {
   const w = 372
   const maxH = Math.min(560, window.innerHeight - 96)
   const r = anchorRect.value
-  if (!r) return { left: 'calc(100% - 390px)', top: '70px', width: w + 'px', maxHeight: maxH + 'px' }
-  let left = r.right + 14
-  if (left + w > window.innerWidth - 10) left = r.left - w - 14
-  if (left < 10) left = Math.max(10, Math.min(window.innerWidth - w - 10, r.left))
-  let top = r.top - 12
-  top = Math.max(66, Math.min(window.innerHeight - maxH - 10, top))
-  return { left: left + 'px', top: top + 'px', width: w + 'px', maxHeight: maxH + 'px' }
+  if (!r || !anchorOffset.value) {
+    return { left: 'calc(100% - 390px)', top: '70px', width: w + 'px', maxHeight: maxH + 'px' }
+  }
+  return {
+    left: r.left + anchorOffset.value.x + 'px',
+    top: r.top + anchorOffset.value.y + 'px',
+    width: w + 'px',
+    maxHeight: maxH + 'px'
+  }
 })
 
 function scrollThreadBottom() {
@@ -1414,7 +1440,7 @@ const filteredAnnos = computed(() => {
 })
 
 function focusAnno(a) {
-  scrollToPage(a.page)
+  scrollToPage(a.page, true)
   nextTick(() => {
     const el = document.querySelector(`[data-anno-id="${a.id}"]`)
     openAnnoById(a.id, el ? { currentTarget: el } : null)
