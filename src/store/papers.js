@@ -117,6 +117,21 @@ export async function resetPapers() {
 }
 
 /**
+ * 上传前解析文档封面信息（题目、作者、学号、学院、专业、指导教师）
+ * 仅后端模式可用；失败返回 null，由页面静默降级为手动填写
+ */
+export async function extractPaperMeta(rawFile) {
+  if (!rawFile || !state.backend) return null
+  const fd = new FormData()
+  fd.append('file', rawFile, rawFile.name || 'thesis.docx')
+  try {
+    return await api.parsePaperMeta(fd)
+  } catch (e) {
+    return null
+  }
+}
+
+/**
  * 新增论文（上传页调用）：后端模式走 multipart 上传，本地模式生成模拟记录
  */
 export async function addPaper(form) {
@@ -132,6 +147,8 @@ export async function addPaper(form) {
     fd.append('major', data.major || '')
     fd.append('advisor', data.advisor || '')
     fd.append('template', data.template || '')
+    fd.append('thesisType', data.thesisType || '')
+    fd.append('modules', Array.isArray(data.modules) && data.modules.length ? data.modules.join(',') : 'format,quality')
     if (data.rawFile) fd.append('file', data.rawFile, data.fileName || data.rawFile.name)
     const paper = normalize(await api.createPaper(fd))
     if (!isValidPaper(paper)) throw new Error('提交失败：后端未返回有效的论文记录')
@@ -155,6 +172,7 @@ export async function addPaper(form) {
     uploadTime: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
     status: 'pending',
     template: data.template || '湖南师范大学 2026 届本科毕业论文（设计）通用模板',
+    thesisType: data.thesisType || '',
     similarity: null,
     aigc: null,
     formatErrors: null,
@@ -191,13 +209,14 @@ async function doRunEvaluation(id) {
     try {
       const started = await api.evaluatePaper(id)
       replacePaper(started)
-      // 轮询等待评测完成（后端约 2.6 秒后写入结果）
-      for (let i = 0; i < 30; i++) {
+      // 轮询等待评测完成（本地启发式约 1–2 秒；接入 LLM 时可能需要 30 秒以上）
+      for (let i = 0; i < 110; i++) {
         await sleep(600)
         try {
           const latest = await api.getPaper(id)
           replacePaper(latest)
-          if (normalize(latest)?.status === 'done') return getPaper(id) || null
+          const st = normalize(latest)?.status
+          if (st === 'done' || st === 'failed') return getPaper(id) || null
         } catch (e) {
           /* 单次轮询失败忽略，继续重试 */
         }

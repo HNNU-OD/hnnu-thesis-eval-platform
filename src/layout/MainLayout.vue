@@ -235,9 +235,9 @@ const ROLE_MENUS = {
   ],
   teacher: [
     { path: '/teacher/dashboard', title: '评阅工作台', icon: 'HomeFilled' },
+    { path: '/teacher/upload', title: '上传论文', icon: 'UploadFilled' },
     { path: '/teacher/papers', title: '审查论文', icon: 'Reading' },
-    { path: '/teacher/assistant', title: '评阅助手', icon: 'MagicStick' },
-    { path: '/teacher/library', title: '论文库', icon: 'Collection' }
+    { path: '/teacher/grouping', title: '分组与分等级', icon: 'DataAnalysis' }
   ],
   admin: [
     { path: '/admin/dashboard', title: '管理台', icon: 'HomeFilled' },

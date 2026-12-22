@@ -64,10 +64,22 @@ const routes = [
         meta: { title: '评阅工作台', role: 'teacher', menu: '/teacher/dashboard' }
       },
       {
+        path: 'teacher/upload',
+        name: 'TeacherUpload',
+        component: () => import('../views/teacher/TeacherUpload.vue'),
+        meta: { title: '上传论文', role: 'teacher', menu: '/teacher/upload' }
+      },
+      {
         path: 'teacher/papers',
         name: 'TeacherPapers',
         component: () => import('../views/teacher/TeacherPapers.vue'),
         meta: { title: '审查论文', role: 'teacher', menu: '/teacher/papers' }
+      },
+      {
+        path: 'teacher/grouping',
+        name: 'TeacherGrouping',
+        component: () => import('../views/teacher/TeacherGrouping.vue'),
+        meta: { title: '分组与分等级', role: 'teacher', menu: '/teacher/grouping' }
       },
       {
         path: 'teacher/assistant',
@@ -76,10 +88,9 @@ const routes = [
         meta: { title: '评阅助手', role: 'teacher', menu: '/teacher/assistant' }
       },
       {
+        // 教师端「论文库」已合并进「审查论文」，保留重定向兼容旧入口
         path: 'teacher/library',
-        name: 'TeacherLibrary',
-        component: () => import('../views/PapersLibrary.vue'),
-        meta: { title: '论文库', role: 'teacher', menu: '/teacher/library' }
+        redirect: '/teacher/papers'
       },
       {
         path: 'teacher/report/:id?',

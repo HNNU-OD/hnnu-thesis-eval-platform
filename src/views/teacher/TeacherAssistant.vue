@@ -225,7 +225,7 @@ function replyFor(question) {
     if (!list.length) {
       return {
         text: '当前工作台暂无可评阅论文。你可以前往「论文库」查看全部论文，或返回工作台等待新的评阅任务。',
-        actions: [{ label: '打开论文库', to: '/teacher/library' }, { label: '返回工作台', to: '/teacher/dashboard' }]
+        actions: [{ label: '打开审查论文', to: '/teacher/papers' }, { label: '返回工作台', to: '/teacher/dashboard' }]
       }
     }
     if (!waiting.length) {

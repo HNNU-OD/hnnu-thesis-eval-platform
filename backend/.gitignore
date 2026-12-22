@@ -1,0 +1,8 @@
+target/
+data/
+*.log
+server.pid
+.idea/
+*.iml
+models/**/*.onnx
+models/**/vocab.txt

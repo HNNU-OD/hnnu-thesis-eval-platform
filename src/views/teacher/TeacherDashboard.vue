@@ -1,5 +1,5 @@
 <template>
-  <div class="bento-page">
+  <div class="bento-page teacher-dashboard">
     <!-- 顶部问候 -->
     <div class="bento-top">
       <h1 class="bento-hi"><span class="emo">👋</span>{{ greeting }}，{{ auth.user?.realName || '老师' }} 老师</h1>
@@ -88,7 +88,7 @@
         </div>
 
         <!-- 评阅论文 列表卡 -->
-        <div class="bcard white col-5">
+        <div class="bcard white col-8">
           <div class="b-head">
             <div class="b-head-l">
               <span class="icon-pill dark"><el-icon><Files /></el-icon></span>
@@ -125,32 +125,7 @@
           </div>
         </div>
 
-        <!-- 两张彩色快捷卡 -->
-        <div class="col-3">
-          <div class="mini-grid">
-            <button class="mini-card mini-purple" @click="router.push('/teacher/papers')">
-              <div class="mini-top">
-                <span class="mini-ico"><el-icon><EditPen /></el-icon></span>
-                <span class="mini-frac">{{ pendingList.length }} 待</span>
-              </div>
-              <div class="mini-foot">
-                <div class="mini-title">审查论文</div>
-                <div class="mini-sub">审查原文并填写意见 <el-icon :size="12"><ArrowRight /></el-icon></div>
-              </div>
-            </button>
-            <button class="mini-card mini-orange" @click="router.push(readerRoute)">
-              <div class="mini-top">
-                <span class="mini-ico"><el-icon><Reading /></el-icon></span>
-                <span class="mini-frac">{{ papers.length }} 篇</span>
-              </div>
-              <div class="mini-foot">
-                <div class="mini-title">原文批注</div>
-                <div class="mini-sub">打开论文查看界面 <el-icon :size="12"><ArrowRight /></el-icon></div>
-              </div>
-            </button>
-          </div>
         </div>
-      </div>
 
       <!-- ================= 右侧栏 ================= -->
       <aside class="bento-right">
@@ -179,32 +154,7 @@
           </form>
         </div>
 
-        <div class="bcard white">
-          <div class="b-head">
-            <div class="b-head-l">
-              <div>
-                <div class="b-title">评阅流程</div>
-                <div class="b-sub">查阅报告 → 确认意见 → 评优推荐</div>
-              </div>
-            </div>
-          </div>
-          <div class="road-list">
-            <button
-              v-for="st in steps"
-              :key="st.key"
-              class="road-row"
-              :class="{ active: st.key === activeStep, done: st.done && st.key !== activeStep }"
-              @click="router.push(st.to)"
-            >
-              <span class="road-dot">
-                <el-icon><Check v-if="st.done && st.key !== activeStep" /><component :is="st.icon" v-else /></el-icon>
-              </span>
-              <span class="road-txt">{{ st.label }}</span>
-              <span class="road-arrow"><el-icon><ArrowRight /></el-icon></span>
-            </button>
-          </div>
-        </div>
-      </aside>
+        </aside>
     </div>
   </div>
 </template>
@@ -295,19 +245,6 @@ const aiChips = computed(() => [
   { label: '评优推荐', prompt: '根据已评阅论文给出评优推荐建议' }
 ])
 
-const steps = computed(() => {
-  const hasAny = papers.value.length > 0
-  return [
-    { key: 'papers', label: '查阅待评阅论文', icon: 'Files', done: pendingList.value.length === 0 && hasAny, to: '/teacher/papers' },
-    { key: 'report', label: '确认 / 补充评阅意见', icon: 'EditPen', done: doneList.value.length > 0, to: current.value ? `/teacher/report/${current.value.id}` : '/teacher/papers' },
-    { key: 'excellent', label: '作出评优推荐', icon: 'Trophy', done: excellentList.value.length > 0, to: '/teacher/papers' },
-    { key: 'finish', label: '完成全部评阅', icon: 'CircleCheck', done: hasAny && pendingList.value.length === 0, to: '/teacher/papers' }
-  ]
-})
-const activeStep = computed(() => {
-  const next = steps.value.find((s) => !s.done)
-  return next ? next.key : 'finish'
-})
 
 function goReview(p) {
   router.push(`/teacher/report/${p.id}`)
@@ -343,4 +280,45 @@ function goReview(p) {
 }
 .ai-input input::placeholder { color: #8a90a3; }
 .ai-go { border: none; cursor: pointer; }
+
+/* 桌面端铺满可视高度，避免卡片挤在上半屏、下方留大块空白 */
+@media (min-width: 1081px) {
+  .teacher-dashboard {
+    min-height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: clamp(16px, 1vw, 24px);
+  }
+  .teacher-dashboard .bento-top { flex: 0 0 auto; }
+  .teacher-dashboard .bento-body {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .teacher-dashboard .bento-left {
+    grid-template-rows: auto minmax(210px, 1fr) minmax(220px, 1.05fr);
+  }
+  .teacher-dashboard .bento-left > .col-3,
+  .teacher-dashboard .bento-left > .col-8 {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .teacher-dashboard .bento-left > .col-3 .donut-wrap {
+    flex: 1;
+    align-items: center;
+  }
+  .teacher-dashboard .hot-card { min-height: 0; }
+  .teacher-dashboard .paper-list { flex: 1; }
+  .teacher-dashboard .paper-list:has(> .p-row:only-child) { justify-content: center; }
+  .teacher-dashboard .ai-card { flex: 1; }
+  .teacher-dashboard .ai-stage {
+    flex: 1;
+    min-height: 240px;
+  }
+  .teacher-dashboard .ai-orb {
+    width: clamp(104px, 8vw, 176px);
+    height: clamp(104px, 8vw, 176px);
+  }
+}
 </style>

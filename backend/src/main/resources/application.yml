@@ -1,0 +1,66 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: hnnu-thesis-eval
+  datasource:
+    url: jdbc:h2:file:./data/db/thesis_eval;MODE=MySQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 55MB
+  jackson:
+    default-property-inclusion: always
+    time-zone: Asia/Shanghai
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+app:
+  upload-dir: ./data/uploads
+  token-secret: ${APP_TOKEN_SECRET:hnnu-thesis-eval-dev-secret-change-me-in-production-2027}
+  token-expire-hours: 168
+  llm:
+    # 开启后使用 OpenAI 兼容接口（DeepSeek / 通义千问 / OpenAI 等）；未开启或无密钥时使用可解释的启发式评估器
+    enabled: ${LLM_ENABLED:false}
+    base-url: ${LLM_BASE_URL:https://api.deepseek.com/v1}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:deepseek-chat}
+    max-chars: 18000
+    timeout-seconds: 90
+  regression:
+    min-samples: 5
+    ridge-lambda: 0.2
+  # 本地中文 AIGC 检测：基于 ONNX Runtime + 中文 BERT 量化模型（yuchuantian/AIGC_detector_zhv3，Apache-2.0），不调用外部服务
+  aigc:
+    enabled: ${AIGC_ENABLED:true}
+    model-path: ${AIGC_MODEL_PATH:./models/aigc-zh-v3/model_quantized.onnx}
+    vocab-path: ${AIGC_VOCAB_PATH:./models/aigc-zh-v3/vocab.txt}
+    max-chunks: 6
+    chunk-tokens: 384
+    stride-tokens: 192
+    max-chars: 60000
+  # 本地文字复制比：平台内论文库字符 shingle 指纹比对（不含互联网与知网）
+  similarity:
+    shingle-length: 13
+    min-passage-length: 30
+    max-matches: 5
+    max-passages-per-match: 3
+    max-passage-chars: 160
+
+logging:
+  level:
+    root: INFO
+    com.hnnu.thesiseval: INFO

@@ -1,12 +1,18 @@
 <template>
-  <div class="bento-page">
+  <div class="bento-page student-dashboard">
     <div class="bento-top">
       <div class="hi-block">
         <h1 class="bento-hi">你好，{{ auth.user?.realName || '同学' }} <span class="emo">👋</span></h1>
         <div class="hi-sub">{{ subline }}</div>
       </div>
-      <div class="bento-date">
-        <el-icon><Calendar /></el-icon>{{ today }}
+      <div class="bento-top-right">
+        <div class="bento-date">
+          <el-icon><Calendar /></el-icon>{{ today }}
+        </div>
+        <button class="top-upload" type="button" @click="go('/student/upload')">
+          <el-icon><UploadFilled /></el-icon>
+          <span>上传论文</span>
+        </button>
       </div>
     </div>
 
@@ -111,7 +117,11 @@
             </div>
           </div>
           <div v-else class="empty-tip">
-            还没有提交论文，点击右上角「上传论文」开始吧。
+            <span>还没有提交论文，点击下方按钮或右上角「上传论文」开始吧。</span>
+            <button class="empty-upload-btn" type="button" @click="go('/student/upload')">
+              <el-icon><UploadFilled /></el-icon>
+              <span>立即上传论文</span>
+            </button>
           </div>
         </div>
       </div>
@@ -186,28 +196,7 @@
         </div>
       </div>
 
-      <!-- ===== 底部快捷卡 ===== -->
-      <div class="bcard quick-card quick-upload" @click="go('/student/upload')">
-        <div class="quick-top">
-          <span class="quick-ico"><el-icon><UploadFilled /></el-icon></span>
-          <span class="quick-badge">{{ papers.length }}/∞</span>
-        </div>
-        <div class="quick-body">
-          <div class="quick-t">上传论文</div>
-          <div class="quick-s">提交 Word / PDF，等待审阅 <el-icon><ArrowRight /></el-icon></div>
-        </div>
       </div>
-      <div class="bcard quick-card quick-view" @click="go('/student/papers')">
-        <div class="quick-top">
-          <span class="quick-ico"><el-icon><Reading /></el-icon></span>
-          <span class="quick-badge">{{ papers.length }}/{{ papers.length }}</span>
-        </div>
-        <div class="quick-body">
-          <div class="quick-t">查看原文</div>
-          <div class="quick-s">在我的论文中打开原文 <el-icon><ArrowRight /></el-icon></div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -567,91 +556,157 @@ function go(path) {
   box-shadow: 0 10px 22px rgba(23, 24, 29, 0.22);
 }
 
-/* ===== 底部快捷卡 ===== */
-.quick-card {
-  min-height: 148px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
-  cursor: pointer;
-  overflow: hidden;
-  border: none;
-  padding: 18px 20px;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-.quick-card::after {
-  content: '';
-  position: absolute;
-  right: -34px;
-  bottom: -76px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 0 18px rgba(255, 255, 255, 0.16);
-  pointer-events: none;
-}
-.quick-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(28, 40, 96, 0.13);
-}
-.quick-upload { background: #b9c9fb; }
-.quick-view { background: #ffb066; }
-.quick-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  position: relative;
-  z-index: 1;
-}
-.quick-ico {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #17181d;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-}
-.quick-badge {
-  min-width: 40px;
-  height: 36px;
-  padding: 0 9px;
-  border-radius: 50%;
-  border: 1px solid rgba(20, 24, 40, 0.22);
-  background: rgba(255, 255, 255, 0.35);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: #1c2030;
-}
-.quick-body { position: relative; z-index: 1; }
-.quick-t {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #14161c;
-  line-height: 1.3;
-}
-.quick-s {
-  margin-top: 4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 11.5px;
-  color: #444a5e;
-}
-
 .empty-tip {
   margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   font-size: 12.5px;
   color: #7a8194;
   line-height: 1.8;
+}
+.empty-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid #17181d;
+  border-radius: 999px;
+  background: #17181d;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(23, 24, 29, 0.16);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.empty-upload-btn:hover { background: #2b2f3a; transform: translateY(-1px); }
+.empty-upload-btn .el-icon { font-size: 14px; color: #f6d97c; }
+
+.bento-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.top-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #17181d;
+  background: #17181d;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px rgba(23, 24, 29, 0.16);
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.top-upload:hover {
+  background: #2b2f3a;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(23, 24, 29, 0.2);
+}
+.top-upload:active { transform: scale(0.98); }
+.top-upload .el-icon { font-size: 15px; color: #f6d97c; }
+@media (max-width: 768px) {
+  .top-upload { height: 34px; padding: 0 14px; font-size: 12px; }
+}
+
+/* ===== 桌面端一屏适配：压缩卡片高度与间距，避免必须下滑才能看全 ===== */
+@media (min-width: 1101px) {
+  .student-dashboard {
+    width: 100%;
+    max-width: none;
+    min-height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+    padding: 14px clamp(18px, 1.5vw, 34px) 16px;
+  }
+  .student-dashboard .bento-top { flex: 0 0 auto; margin-bottom: 12px; }
+  .student-dashboard .bento-hi { font-size: clamp(22px, 1.2vw, 28px); }
+  .student-dashboard .bento-hi .emo { font-size: inherit; }
+  .student-dashboard .hi-sub { margin-top: 3px; font-size: 12px; }
+  .student-dashboard .bento-date,
+  .student-dashboard .top-upload { height: 36px; }
+  .student-dashboard .top-upload { padding: 0 16px; font-size: 12.5px; }
+  .student-dashboard .student-grid { flex: 1; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  .student-dashboard .stu-col { min-height: 0; gap: 12px; }
+  .student-dashboard .stat-tile { height: 86px; min-height: 0; padding: 12px 16px; border-radius: 20px; }
+  .student-dashboard .tile-ico { width: 28px; height: 28px; font-size: 14px; }
+  .student-dashboard .tile-row { margin-top: 6px; }
+  .student-dashboard .tile-lb { font-size: 12px; }
+  .student-dashboard .tile-num { font-size: 24px; }
+  .student-dashboard .tile-num small { font-size: 11px; }
+  .student-dashboard .bcard { padding: 14px 16px; border-radius: 22px; }
+  .student-dashboard .b-title { font-size: 14px; }
+  .student-dashboard .b-sub { font-size: 11.5px; }
+  .student-dashboard .icon-pill { width: 32px; height: 32px; font-size: 15px; }
+  .student-dashboard .deadline-card { gap: 8px; padding: 14px 18px; }
+  .student-dashboard .dl-tag { height: 22px; padding: 0 9px; font-size: 11px; }
+  .student-dashboard .dl-title { margin-top: 6px; font-size: clamp(17px, 1.05vw, 21px); }
+  .student-dashboard .dl-date { margin-top: 3px; font-size: 11.5px; }
+  .student-dashboard .dl-unit { min-width: 48px; padding: 7px 7px 6px; border-radius: 12px; }
+  .student-dashboard .dl-num { font-size: clamp(18px, 1.35vw, 24px); }
+  .student-dashboard .dl-lb { margin-top: 4px; font-size: 10px; }
+  .student-dashboard .dl-colon { padding-bottom: 12px; font-size: 14px; }
+  .student-dashboard .dl-progress-meta { margin-top: 4px; font-size: 10.5px; }
+  .student-dashboard .papers-card .empty-tip { margin-top: 10px; }
+  .student-dashboard .flow-list { gap: 8px; margin-top: 10px; }
+  .student-dashboard .flow-row { padding: 7px 10px; border-radius: 12px; }
+  .student-dashboard .flow-ico { width: 24px; height: 24px; font-size: 12px; }
+  .student-dashboard .flow-txt { font-size: 12px; }
+  .student-dashboard .notice-card { gap: 10px; }
+  .student-dashboard .notice-list { gap: 7px; }
+  .student-dashboard .notice-row { padding: 7px 10px; border-radius: 12px; }
+  .student-dashboard .notice-t { font-size: 12px; }
+  .student-dashboard .notice-s { font-size: 10.5px; }
+  .student-dashboard .notice-btn { height: 36px; border-radius: 12px; font-size: 12px; }
+  .student-dashboard .quick-card { height: 104px; min-height: 0; padding: 12px 16px; gap: 8px; border-radius: 22px; }
+  .student-dashboard .quick-ico,
+  .student-dashboard .quick-badge { width: 30px; height: 30px; font-size: 13px; }
+  .student-dashboard .quick-badge { min-width: 34px; border-radius: 12px; }
+  .student-dashboard .quick-t { font-size: 13.5px; }
+  .student-dashboard .quick-s { margin-top: 2px; font-size: 11px; }
+}
+@media (min-width: 1101px) and (max-height: 820px) {
+  .student-dashboard { padding-top: 10px; padding-bottom: 12px; }
+  .student-dashboard .bento-top { margin-bottom: 8px; }
+  .student-dashboard .hi-sub { display: none; }
+  .student-dashboard .student-grid,
+  .student-dashboard .stu-col { gap: 10px; }
+  .student-dashboard .stat-tile { height: 70px; padding: 9px 14px; }
+  .student-dashboard .tile-ico { width: 26px; height: 26px; font-size: 13px; }
+  .student-dashboard .tile-row { margin-top: 3px; }
+  .student-dashboard .tile-num { font-size: 22px; }
+  .student-dashboard .bcard { padding: 11px 14px; }
+  .student-dashboard .quick-card { height: 82px; padding: 10px 14px; gap: 4px; }
+  .student-dashboard .quick-ico,
+  .student-dashboard .quick-badge { width: 26px; height: 26px; font-size: 12px; }
+  .student-dashboard .quick-s { line-height: 1.3; }
+  .student-dashboard .deadline-card { padding: 10px 14px; }
+  .student-dashboard .dl-tag { height: 20px; }
+  .student-dashboard .dl-title { margin-top: 4px; font-size: 16px; }
+  .student-dashboard .dl-date { margin-top: 2px; }
+  .student-dashboard .dl-note { display: none; }
+  .student-dashboard .dl-unit { padding: 5px 6px 4px; }
+  .student-dashboard .dl-num { font-size: 18px; }
+  .student-dashboard .dl-lb { margin-top: 3px; }
+  .student-dashboard .flow-list { margin-top: 6px; }
+  .student-dashboard .flow-row { padding: 5px 9px; }
+  .student-dashboard .notice-card { gap: 8px; }
+  .student-dashboard .notice-list { gap: 5px; }
+  .student-dashboard .notice-row { padding: 5px 9px; }
+  .student-dashboard .notice-btn { height: 32px; }
 }
 
 /* ===== 响应式 ===== */
