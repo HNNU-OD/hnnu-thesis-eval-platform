@@ -426,10 +426,7 @@
         </button>
       </div>
 
-      <div v-if="activeAnno.type === 'box'" class="pop-quote pop-box" :style="{ background: colorMeta(activeAnno.color).bg }">
-        区域框选（第 {{ activeAnno.page }} 页）
-      </div>
-      <div v-else-if="activeAnno.type !== 'note'" class="pop-quote">“{{ activeAnno.quote }}”</div>
+      <div v-if="activeAnno.type !== 'box' && activeAnno.type !== 'note'" class="pop-quote">“{{ activeAnno.quote }}”</div>
 
       <div ref="threadRef" class="pop-thread">
         <div v-for="m in activeAnno.messages" :key="m.id" class="msg" :class="{ 'is-ai': m.role === 'ai' }">
@@ -2104,7 +2101,6 @@ onBeforeUnmount(() => {
   margin: 0 14px 8px; padding: 7px 10px; font-size: 12px; line-height: 1.65; color: #4b5563;
   background: #f6f7f9; border-radius: 8px; max-height: 68px; overflow: auto; flex-shrink: 0;
 }
-.pop-box { height: 58px; border: 2px dashed #d9dde4; display: flex; align-items: center; justify-content: center; color: #6b7280; box-sizing: border-box; }
 .pop-thread { flex: 1; min-height: 64px; overflow: auto; padding: 2px 14px 8px; display: flex; flex-direction: column; gap: 11px; }
 .msg-head { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 2px; }
 .msg-author { font-weight: 600; color: #1f2328; }
