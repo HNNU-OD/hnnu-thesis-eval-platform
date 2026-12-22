@@ -134,8 +134,9 @@
       <main
         ref="viewerRef"
         class="viewer"
-        :class="{ 'cursor-box': !readOnly && tool === 'box', 'cursor-note': !readOnly && tool === 'note', 'read-only': readOnly }"
+        :class="{ 'cursor-box': !readOnly && tool === 'box', 'cursor-note': !readOnly && tool === 'note', 'read-only': readOnly, 'is-panning': isPanning }"
         @scroll="onScroll"
+        @mousedown="onViewerMouseDown"
         @mouseup="onViewerMouseUp"
       >
         <template v-if="paper">
@@ -214,7 +215,8 @@
                       background: colorMeta(a.color).soft
                     }"
                     :data-anno-id="a.id"
-                    @click.stop="openAnnoById(a.id, $event)"
+                    @mousedown.stop.prevent="onBoxMouseDown($event, a)"
+                    @click.stop
                   ></div>
                   <button
                     v-else-if="a.type === 'note' && showAnno"
@@ -915,12 +917,166 @@ function askSelectionAI() {
 const dragRect = ref(null)
 const dragPage = ref(0)
 let dragStart = { x: 0, y: 0 }
+const isPanning = ref(false)
+let suppressClickUntil = 0
+function suppressPageClick() {
+  suppressClickUntil = Date.now() + 350
+}
+function clampPct(v, max) {
+  return Math.min(Math.max(v, 0), Math.max(0, max))
+}
+
+/* ---------- 框选：单击选中，拖住选中框即可移动（允许互相重叠） ---------- */
+let boxDrag = null
+
+function onBoxMouseDown(e, a) {
+  if (readOnly.value || e.button !== 0) return
+  const el = e.currentTarget
+  const pageEl = pageEls[a.page]
+  if (!pageEl) return
+  hideSelToolbar()
+  colorMenuOpen.value = false
+  openAnnoById(a.id, { currentTarget: el })
+  const rect = pageEl.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  boxDrag = {
+    anno: a,
+    startX: e.clientX,
+    startY: e.clientY,
+    ox: Number(a.x) || 0,
+    oy: Number(a.y) || 0,
+    pageW: rect.width,
+    pageH: rect.height,
+    moved: false
+  }
+  window.addEventListener('mousemove', onBoxMove)
+  window.addEventListener('mouseup', onBoxMoveEnd)
+}
+
+function onBoxMove(e) {
+  if (!boxDrag) return
+  const dx = e.clientX - boxDrag.startX
+  const dy = e.clientY - boxDrag.startY
+  if (!boxDrag.moved) {
+    if (Math.hypot(dx, dy) < 3) return
+    boxDrag.moved = true
+  }
+  const a = boxDrag.anno
+  const w = Number(a.w) || 0
+  const h = Number(a.h) || 0
+  a.x = +clampPct(boxDrag.ox + (dx / boxDrag.pageW) * 100, 100 - w).toFixed(2)
+  a.y = +clampPct(boxDrag.oy + (dy / boxDrag.pageH) * 100, 100 - h).toFixed(2)
+  repositionPopover()
+}
+
+function onBoxMoveEnd() {
+  window.removeEventListener('mousemove', onBoxMove)
+  window.removeEventListener('mouseup', onBoxMoveEnd)
+  const d = boxDrag
+  boxDrag = null
+  if (d && d.moved) persistAnnos()
+}
+
+/* ---------- 画布平移：没有拖动框时，按住空白处可拖动页面 ---------- */
+let panState = null
+
+function beginPan(e) {
+  const v = viewerRef.value
+  if (!v || panState) return
+  panState = {
+    startX: e.clientX,
+    startY: e.clientY,
+    left: v.scrollLeft,
+    top: v.scrollTop,
+    moved: false
+  }
+  window.addEventListener('mousemove', onPanMove)
+  window.addEventListener('mouseup', onPanEnd)
+}
+
+function onPanMove(e) {
+  if (!panState) return
+  const dx = e.clientX - panState.startX
+  const dy = e.clientY - panState.startY
+  if (!panState.moved) {
+    if (Math.hypot(dx, dy) < 4) return
+    panState.moved = true
+    isPanning.value = true
+    suppressPageClick()
+  }
+  const v = viewerRef.value
+  if (!v) return
+  v.scrollLeft = panState.left - dx
+  v.scrollTop = panState.top - dy
+}
+
+function onPanEnd() {
+  window.removeEventListener('mousemove', onPanMove)
+  window.removeEventListener('mouseup', onPanEnd)
+  panState = null
+  isPanning.value = false
+}
+
+function onViewerMouseDown(e) {
+  if (e.defaultPrevented) return
+  const t = e.target
+  const closest = (sel) => !!(t.closest && t.closest(sel))
+
+  // 鼠标中键始终用于平移画布
+  if (e.button === 1) {
+    if (closest('.popover, .color-menu, .sel-toolbar')) return
+    e.preventDefault()
+    beginPan(e)
+    return
+  }
+  if (e.button !== 0) return
+  if (closest('.anno-box, .anno-note, .hl, .popover, .color-menu, .sel-toolbar, button, a, input, textarea, select, label')) return
+
+  // 已选中批注时，在框外按下表示取消选择；继续拖动则平移画布
+  if (!readOnly.value && activeId.value) {
+    closePopover()
+    hideSelToolbar()
+    suppressPageClick()
+    e.preventDefault()
+    beginPan(e)
+    return
+  }
+
+  // 框选工具在页面空白处按下由 onPageMouseDown 负责拉框；页面背景仍可平移
+  if (!readOnly.value && tool.value === 'box' && closest('.page')) return
+
+  // 便签工具：单击放置便签；若发生拖动则平移画布并抑制这次点击
+  if (!readOnly.value && tool.value === 'note' && closest('.page')) {
+    beginPan(e)
+    return
+  }
+
+  // 高亮 / 下划线工具下，从正文文字上按下仍保留原生文字选择
+  if (closest('.blk')) return
+
+  e.preventDefault()
+  beginPan(e)
+}
 
 function onPageMouseDown(e, pg) {
+  if (e.button !== 0) return
+  if (e.target.closest && e.target.closest('.anno-note, .popover, .anno-box, .hl')) return
+
+  // 已有选中框时：点击框外直接取消选择；拖拽框外则平移画布
+  if (!readOnly.value && activeId.value) {
+    closePopover()
+    hideSelToolbar()
+    suppressPageClick()
+    e.preventDefault()
+    e.stopPropagation()
+    beginPan(e)
+    return
+  }
+
   if (readOnly.value) return
-  if (tool.value !== 'box' || e.button !== 0) return
-  if (e.target.closest && e.target.closest('.anno-note, .popover')) return
+  if (tool.value !== 'box') return
   e.preventDefault()
+  e.stopPropagation()
   const el = pageEls[pg.no] || e.currentTarget
   const rect = el.getBoundingClientRect()
   const sx = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100))
@@ -955,6 +1111,7 @@ function onDragEnd() {
   dragRect.value = null
   dragPage.value = 0
   if (!r || r.w < 2 || r.h < 2) return
+  suppressPageClick()
   const anno = addAnno({
     type: 'box',
     page: pg,
@@ -965,10 +1122,15 @@ function onDragEnd() {
     quote: '区域框选',
     color: activeColor.value
   })
+  // 初次标框后默认选中该框
   if (anno) nextTick(() => openAnnoById(anno.id))
 }
 
 function onPageClick(e, pg) {
+  if (Date.now() < suppressClickUntil) {
+    suppressClickUntil = 0
+    return
+  }
   if (readOnly.value) return
   if (tool.value === 'box') return
   if (tool.value === 'note') {
@@ -981,7 +1143,8 @@ function onPageClick(e, pg) {
     if (anno) nextTick(() => openAnnoById(anno.id))
     return
   }
-  // 点击空白处关闭气泡
+  // 点击空白处取消选择并关闭气泡
+  if (e.target.closest && e.target.closest('.anno-box, .anno-note, .popover')) return
   closePopover()
 }
 
@@ -1419,6 +1582,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('mousemove', onDragMove)
   window.removeEventListener('mouseup', onDragEnd)
+  window.removeEventListener('mousemove', onBoxMove)
+  window.removeEventListener('mouseup', onBoxMoveEnd)
+  window.removeEventListener('mousemove', onPanMove)
+  window.removeEventListener('mouseup', onPanEnd)
   flushAnnoSaves()
   for (const t of aiTimers.values()) clearTimeout(t)
   aiTimers.clear()
@@ -1558,6 +1725,8 @@ onBeforeUnmount(() => {
 }
 .viewer.cursor-box { cursor: crosshair; }
 .viewer.cursor-note { cursor: copy; }
+.viewer.is-panning { cursor: grabbing !important; }
+.viewer.is-panning .pages { user-select: none; }
 .viewer.cursor-box .pages, .viewer.cursor-note .pages { user-select: none; }
 
 .pages { width: 794px; margin: 0 auto; transform-origin: top center; }
@@ -1641,9 +1810,13 @@ onBeforeUnmount(() => {
 .anno-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .anno-box {
   position: absolute; border: 2px solid; border-radius: 4px; cursor: pointer;
-  pointer-events: auto; transition: box-shadow 0.15s;
+  pointer-events: auto; transition: box-shadow 0.15s; z-index: 2;
 }
-.anno-box.active, .anno-box:hover { box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25); }
+.anno-box:hover { box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25); }
+.anno-box.active {
+  z-index: 3; cursor: move;
+  box-shadow: 0 0 0 2px rgba(23, 25, 28, 0.3), 0 6px 18px rgba(15, 23, 42, 0.14);
+}
 .drag-box { border-style: dashed; pointer-events: none; }
 .anno-note {
   position: absolute; transform: translate(-50%, -50%);
