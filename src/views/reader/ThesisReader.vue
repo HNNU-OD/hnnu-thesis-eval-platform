@@ -362,7 +362,7 @@
               </button>
               <span class="pop-dot" :style="{ background: activeColorMeta.dot }" title="切换便签颜色" @click="cycleActiveColor"></span>
               <button class="send-btn" :disabled="!quickNoteText.trim()" @click="sendQuickNote(false)">
-                发送 <el-icon :size="13"><Position /></el-icon>
+                保存 <el-icon :size="13"><Check /></el-icon>
               </button>
             </div>
           </div>
@@ -461,7 +461,7 @@
           <span class="pop-at" title="提及成员">@</span>
           <span class="pop-dot" :style="{ background: colorMeta(activeAnno.color).dot }" title="切换颜色" @click="cycleAnnoColor"></span>
           <button class="send-btn" :disabled="!popText.trim()" @click="sendComment(false)">
-            发送 <el-icon :size="13"><Position /></el-icon>
+            保存 <el-icon :size="13"><Check /></el-icon>
           </button>
         </div>
       </div>
@@ -476,7 +476,7 @@ import { ElMessage } from 'element-plus'
 import {
   ArrowLeft, ArrowRight, ZoomIn, ZoomOut, ArrowDown, Expand, FullScreen,
   Brush, EditPen, Crop, ChatDotRound, View, Hide, Search, Download, Document,
-  MagicStick, Position, Delete, Close, Reading
+  MagicStick, Check, Delete, Close, Reading
 } from '@element-plus/icons-vue'
 import { auth, roleHome } from '../../store/auth'
 import { state } from '../../store/papers'
