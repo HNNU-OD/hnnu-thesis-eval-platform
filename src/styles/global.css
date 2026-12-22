@@ -1,0 +1,200 @@
+/* 全局样式：湖南师范大学 · 本科毕业论文评测平台 —— Bento Grid 工作台风格
+   柔和薰衣草背景 + 白色大圆角卡片 + 马卡龙色块 + 黑色高亮强调色 */
+:root {
+  --brand: #17181d;
+  --brand-dark: #17181d;
+  --brand-light: #f1f2f7;
+  --brand-blue: #3d5cff;
+  --sidebar-bg: #0e1b47;
+  --sidebar-bg-active: #1b4398;
+  --page-bg: #eef0fa;
+  --card-radius: 24px;
+  --text-main: #14161c;
+  --text-sub: #7a8194;
+
+  /* Element Plus 主题色统一为 Bento 深色强调（按钮 / 标签 / 单选 / 选中态） */
+  --el-color-primary: #17181d;
+  --el-color-primary-light-3: #3a3d4a;
+  --el-color-primary-light-5: #6b6f80;
+  --el-color-primary-light-7: #b9bcc9;
+  --el-color-primary-light-8: #dfe1e8;
+  --el-color-primary-light-9: #f1f2f7;
+  --el-color-primary-dark-2: #000000;
+  --el-border-radius-base: 12px;
+  --el-text-color-primary: #14161c;
+  --el-text-color-regular: #3c4356;
+  --el-text-color-secondary: #7a8194;
+  --el-border-color: #e3e6f0;
+  --el-border-color-light: #e9ebf4;
+  --el-border-color-lighter: #eef0f6;
+  --el-fill-color-light: #f5f6fb;
+  --el-fill-color-blank: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  background: var(--page-bg);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* 设置中关闭动效时，全局禁用过渡与动画 */
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+.el-main {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* 通用页面容器（工作台内容区） */
+.page {
+  padding: clamp(18px, 1.5vw, 30px) clamp(16px, 1.7vw, 40px) 40px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-header h2 {
+  margin: 0;
+  font-size: clamp(21px, 1.25vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  color: #14161c;
+  line-height: 1.25;
+}
+
+.page-header .sub {
+  margin-top: 4px;
+  color: var(--text-sub);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* 通用卡片 */
+.panel {
+  background: #fff;
+  border-radius: var(--card-radius);
+  border: 1px solid #e9ebf4;
+  overflow: hidden;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid #eef0f6;
+  font-weight: 800;
+  font-size: 15px;
+  color: #14161c;
+}
+
+.panel-title .extra {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.panel-body {
+  padding: 18px 22px;
+}
+
+.muted {
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 状态色 */
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.el-table {
+  --el-table-header-bg-color: #f7f8fc;
+  --el-table-header-text-color: #7a8194;
+  --el-table-border-color: #eef0f6;
+  --el-table-row-hover-bg-color: #f7f8fd;
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+
+/* 手机端适配 */
+@media (max-width: 768px) {
+  .page {
+    padding: 14px 12px 28px;
+  }
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .page-header h2 {
+    font-size: 20px;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .header-actions .el-select {
+    width: 100% !important;
+  }
+  .panel-title {
+    padding: 13px 16px;
+  }
+  .panel-body {
+    padding: 14px 16px;
+  }
+}
+
+/* 打印报告时隐藏侧边栏等 */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .page {
+    padding: 0;
+  }
+  body {
+    background: #fff;
+  }
+}

@@ -1,0 +1,626 @@
+/* ============================================================
+   工作台内页 Bento 风格统一皮肤
+   将 上传 / 论文列表 / 格式检测 / 质量评测 / 评测报告 / 评阅 /
+   论文库 / 评价标准 / 角色权限 等页面统一为 Bento 视觉语言：
+   24px 大圆角卡片、马卡龙色统计块、深色胶囊按钮与浅色胶囊标签
+   选择器统一以 .main 限定，仅作用于主布局内容区（不影响登录页 / 论文查看）
+   ============================================================ */
+
+/* ---------- 顶部操作区 ---------- */
+.main .page-header {
+  flex-wrap: wrap;
+}
+.main .page-header .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 卡片内边距微调 ---------- */
+.main .page .panel {
+  box-shadow: 0 1px 2px rgba(20, 24, 40, 0.02);
+}
+
+/* ---------- 按钮：胶囊形，主按钮深色 ---------- */
+.main .el-button {
+  border-radius: 999px;
+  font-weight: 600;
+  height: 36px;
+  padding: 0 16px;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.main .el-button--small {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.main .el-button--large {
+  height: 42px;
+  padding: 0 22px;
+}
+.main .el-button.is-circle {
+  width: 36px;
+  padding: 0;
+}
+.main .el-button--primary {
+  background: #17181d;
+  border-color: #17181d;
+  color: #fff;
+}
+.main .el-button--primary:hover,
+.main .el-button--primary:focus {
+  background: #2b2e38;
+  border-color: #2b2e38;
+  color: #fff;
+}
+.main .el-button--primary.is-plain {
+  background: #f1f2f7;
+  border-color: #17181d;
+  color: #17181d;
+}
+.main .el-button--primary.is-disabled,
+.main .el-button--primary.is-disabled:hover {
+  background: #b9bcc9;
+  border-color: #b9bcc9;
+  color: #fff;
+}
+.main .el-button--warning {
+  background: #ffb066;
+  border-color: #ffb066;
+  color: #3a2008;
+}
+.main .el-button--default {
+  background: #fff;
+  border-color: #e3e6f0;
+  color: #1f2328;
+}
+.main .el-button--default:hover,
+.main .el-button--default:focus {
+  background: #f3f4f9;
+  border-color: #d9dce8;
+  color: #14161c;
+}
+.main .el-button.is-link,
+.main .el-button.is-text {
+  height: auto;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.main .el-button.is-link.el-button--primary,
+.main .el-button.is-text.el-button--primary {
+  color: #3d5cff;
+}
+.main .el-button.is-link.el-button--primary:hover,
+.main .el-button.is-text.el-button--primary:hover {
+  color: #2b46e0;
+  background: #ecefff;
+}
+.main .el-button + .el-button {
+  margin-left: 0;
+}
+
+/* ---------- 输入框 / 下拉 / 文本域 ---------- */
+.main .el-input__wrapper,
+.main .el-select__wrapper {
+  border-radius: 14px;
+  background: #f5f6fb;
+  box-shadow: 0 0 0 1px #e3e6f0 inset;
+  min-height: 38px;
+  padding: 1px 12px;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+.main .el-input__wrapper:hover,
+.main .el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px #cfd4e2 inset;
+  background: #fff;
+}
+.main .el-input__wrapper.is-focus,
+.main .el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1.5px #17181d inset;
+  background: #fff;
+}
+.main .el-textarea__inner {
+  border-radius: 16px;
+  background: #f5f6fb;
+  box-shadow: 0 0 0 1px #e3e6f0 inset;
+  padding: 10px 12px;
+  color: #14161c;
+  font-family: inherit;
+}
+.main .el-textarea__inner:focus {
+  box-shadow: 0 0 0 1.5px #17181d inset;
+  background: #fff;
+}
+.main .el-input__inner::placeholder,
+.main .el-textarea__inner::placeholder {
+  color: #9aa2ac;
+}
+.main .el-input-number {
+  border-radius: 14px;
+  border: 1px solid #e3e6f0;
+  background: #fff;
+  overflow: hidden;
+  height: 38px;
+}
+.main .el-input-number__decrease,
+.main .el-input-number__increase {
+  background: #f5f6fb;
+  color: #3c4356;
+  border-color: #e3e6f0;
+}
+.main .el-input-number .el-input__wrapper,
+.main .el-input-number .el-input .el-input__wrapper {
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  min-height: 36px;
+  padding: 0 36px;
+}
+.main .el-input-number .el-input__inner {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent;
+}
+
+/* ---------- 单选按钮组 / 复选 / 开关 ---------- */
+.main .el-radio-group {
+  flex-wrap: wrap;
+  gap: 0;
+}
+.main .el-radio-button__inner {
+  border-radius: 999px !important;
+  border: 1px solid #e3e6f0 !important;
+  background: #fff;
+  box-shadow: none !important;
+  margin-right: 6px;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #3c4356;
+}
+.main .el-radio-button__inner:hover {
+  color: #14161c;
+}
+.main .el-radio-button.is-active .el-radio-button__inner {
+  background: #17181d;
+  border-color: #17181d !important;
+  color: #fff;
+}
+.main .el-checkbox {
+  height: auto;
+  margin-right: 18px;
+  font-weight: 500;
+  color: #3c4356;
+}
+.main .el-checkbox__inner {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border-color: #cfd4e2;
+}
+.main .el-checkbox__input.is-checked .el-checkbox__inner {
+  background: #17181d;
+  border-color: #17181d;
+}
+.main .el-checkbox__input.is-checked + .el-checkbox__label {
+  color: #14161c;
+}
+.main .el-switch__core {
+  border-radius: 999px;
+}
+.main .el-switch.is-checked .el-switch__core {
+  background: #17181d;
+  border-color: #17181d;
+}
+.main .el-radio__input.is-checked .el-radio__inner {
+  background: #17181d;
+  border-color: #17181d;
+}
+.main .el-radio__input.is-checked + .el-radio__label {
+  color: #14161c;
+}
+
+/* ---------- 标签：胶囊、马卡龙底色 ---------- */
+.main .el-tag {
+  border-radius: 999px;
+  border-color: transparent;
+  font-weight: 700;
+  padding: 0 10px;
+}
+.main .el-tag--small {
+  height: 22px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+.main .el-tag--large {
+  height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.main .el-tag--light.el-tag--success,
+.main .el-tag--plain.el-tag--success {
+  background: #c8f5d5;
+  color: #187a3a;
+}
+.main .el-tag--light.el-tag--warning,
+.main .el-tag--plain.el-tag--warning {
+  background: #ffe0bf;
+  color: #a4550c;
+}
+.main .el-tag--light.el-tag--danger,
+.main .el-tag--plain.el-tag--danger {
+  background: #ffd9d9;
+  color: #b42318;
+}
+.main .el-tag--light.el-tag--info,
+.main .el-tag--plain.el-tag--info {
+  background: #e9ebf4;
+  color: #3c4356;
+}
+.main .el-tag--light.el-tag--primary,
+.main .el-tag--plain.el-tag--primary {
+  background: #e2e7ff;
+  color: #3a55e0;
+}
+.main .el-tag--plain {
+  border-color: #e3e6f0;
+  background: #fff;
+  color: #3c4356;
+}
+
+/* ---------- 表格：圆角、柔和表头、宽松行高 ---------- */
+.main .el-table {
+  border-radius: 20px;
+  font-size: 13px;
+  --el-table-tr-bg-color: transparent;
+  --el-table-bg-color: transparent;
+  --el-table-header-bg-color: #f5f6fb;
+  --el-table-border-color: #f1f2f7;
+  --el-table-row-hover-bg-color: #f7f8fd;
+  background: transparent;
+}
+.main .el-table th.el-table__cell {
+  background: #f5f6fb !important;
+  color: #7a8194;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 12px 0;
+  border-bottom: 1px solid #eef0f6;
+}
+.main .el-table td.el-table__cell {
+  padding: 14px 0;
+  border-bottom: 1px solid #f1f2f7;
+  color: #1f2328;
+}
+.main .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: #fafbfe;
+}
+.main .el-table__inner-wrapper::before,
+.main .el-table::before {
+  display: none;
+}
+.main .el-table .cell {
+  padding: 0 14px;
+  line-height: 1.6;
+}
+.main .el-table .el-button.is-link {
+  padding: 2px 6px;
+}
+
+/* ---------- 折叠面板 / 标签页 / 进度条 ---------- */
+.main .el-collapse {
+  border: none;
+}
+.main .el-collapse-item__header {
+  border-bottom: 1px solid #eef0f6;
+  background: transparent;
+  font-weight: 700;
+  color: #14161c;
+}
+.main .el-collapse-item__wrap {
+  border-bottom: 1px solid #eef0f6;
+  background: transparent;
+}
+.main .el-collapse-item__content {
+  padding-bottom: 14px;
+}
+.main .el-tabs__nav-wrap::after {
+  height: 1px;
+  background: #eef0f6;
+}
+.main .el-tabs__item {
+  font-weight: 700;
+  color: #7a8194;
+  font-size: 14px;
+}
+.main .el-tabs__item.is-active {
+  color: #14161c;
+}
+.main .el-tabs__active-bar {
+  background: #17181d;
+  height: 3px;
+  border-radius: 3px;
+}
+.main .el-progress-bar__outer {
+  background: #e9ebf4 !important;
+}
+.main .el-progress-bar__inner {
+  border-radius: 999px;
+}
+
+/* ---------- 其他 Element 组件 ---------- */
+.main .el-empty__description p {
+  color: #7a8194;
+  font-size: 13px;
+}
+.main .el-alert {
+  border-radius: 16px;
+  background: #f1f2f7;
+  padding: 12px 16px;
+}
+.main .el-alert .el-alert__title {
+  color: #3c4356;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.main .el-alert .el-alert__icon {
+  color: #3d5cff;
+}
+.main .el-form-item__label {
+  font-weight: 600;
+  color: #3c4356;
+}
+.main .el-upload-dragger {
+  border-radius: 20px;
+  border: 1.5px dashed #c9cede;
+  background: #f7f8fd;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.main .el-upload-dragger:hover {
+  border-color: #17181d;
+  background: #f3f4f9;
+}
+.main .el-upload__tip {
+  color: #7a8194;
+}
+.main .el-slider__bar {
+  background: #17181d;
+}
+.main .el-slider__button {
+  border-color: #17181d;
+}
+.main .el-dropdown-menu {
+  border-radius: 16px;
+  padding: 6px;
+}
+.main .el-dropdown-menu__item {
+  border-radius: 10px;
+}
+
+/* ---------- 页内小标题 ---------- */
+.main .page .t-title {
+  font-weight: 700;
+  color: #14161c;
+  line-height: 1.55;
+}
+.main .page .muted {
+  color: #7a8194;
+}
+
+/* ---------- 格式检测：四个马卡龙统计块 ---------- */
+.main .page .summary-grid .sum-card {
+  border: none;
+  border-radius: 24px;
+  padding: 18px 20px;
+  min-height: 116px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.main .page .summary-grid .sum-card:nth-child(1) { background: #f1f2f7; }
+.main .page .summary-grid .sum-card:nth-child(2) { background: #f6d97c; }
+.main .page .summary-grid .sum-card:nth-child(3) { background: #b9c9fb; }
+.main .page .summary-grid .sum-card:nth-child(4) { background: #f3a9ef; }
+.main .page .summary-grid .sum-label { font-size: 12.5px; font-weight: 600; color: #262b3a; }
+.main .page .summary-grid .sum-value { color: #14161c; font-size: 32px; font-weight: 800; margin: 6px 0 2px; letter-spacing: -0.5px; }
+.main .page .summary-grid .sum-value.green { color: #146c38; }
+.main .page .summary-grid .sum-value.orange { color: #8f4708; }
+.main .page .summary-grid .sum-value.red { color: #b42318; }
+.main .page .summary-grid .sum-sub { color: #3d4457; font-size: 11.5px; }
+.main .page .cat-list .cat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  color: #1b1f2b;
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 40, 0.05);
+}
+.main .page .cat-list .cat-name { color: #14161c; font-weight: 700; }
+.main .page .cat-list .issue-item {
+  border: none;
+  border-radius: 16px;
+  background: #f7f8fc;
+}
+.main .page .cat-list .issue-fix {
+  background: #eaf8ef;
+  color: #146c38;
+  border-radius: 10px;
+}
+
+/* ---------- 评测报告：白色报告头 + 四色 KPI 卡 ---------- */
+.main .page .report-header {
+  background: #fff;
+  border-radius: 24px;
+}
+.main .page .report-header .rh-badge {
+  background: #e2e7ff;
+  color: #3a55e0;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.main .page .report-header .rh-left h1 { color: #14161c; font-weight: 800; }
+.main .page .report-header .ts-num { color: #14161c; font-weight: 800; }
+.main .page .kpi-grid .kpi-card {
+  border: none;
+  border-radius: 22px;
+  min-height: 138px;
+}
+.main .page .kpi-grid .kpi-card:nth-child(1) { background: #f1f2f7; }
+.main .page .kpi-grid .kpi-card:nth-child(2) { background: #b9c9fb; }
+.main .page .kpi-grid .kpi-card:nth-child(3) { background: #f6d97c; }
+.main .page .kpi-grid .kpi-card:nth-child(4) { background: #f3a9ef; }
+.main .page .kpi-grid .kpi-label { color: #262b3a; font-weight: 600; }
+.main .page .kpi-grid .kpi-hint { color: #3d4457; }
+.main .page .kpi-grid .kpi-card .el-tag {
+  background: rgba(255, 255, 255, 0.8) !important;
+  color: #262b3a !important;
+}
+.main .page .report-header .rh-meta { color: #5b6275; }
+.main .page .report-header .rh-meta.sub { color: #8a90a3; }
+.main .page .disclaimer {
+  background: #f5f6fb;
+  border-radius: 14px;
+  color: #7a8194;
+}
+.main .page .sug-item .sug-index {
+  background: #17181d;
+}
+.main .page .format-overview .fo-num .big { color: #d97a16; }
+.main .page .sign-panel { color: #5b6275; }
+
+/* ---------- 质量评测 ---------- */
+.main .page .score-ring .ring-score { color: #14161c; font-weight: 800; }
+.main .page .overall-comment {
+  background: #f5f6fb;
+  border: none;
+  border-radius: 16px;
+}
+.main .page .overall-comment .comment-title { color: #14161c; font-weight: 700; }
+.main .page .overall-comment p { color: #3c4356; }
+.main .page .dim-card {
+  background: #f5f6fb;
+  border: none;
+  border-radius: 18px;
+}
+.main .page .dim-card .dim-name { color: #14161c; font-weight: 700; }
+.main .page .dim-card .dim-weight {
+  background: #e2e7ff;
+  color: #3a55e0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+.main .page .dim-card .ind-name { color: #5b6275; }
+.main .page .advice-item { border-bottom-color: #eef0f6; }
+.main .page .advice-item .advice-index { background: #17181d; }
+
+/* ---------- 上传论文 ---------- */
+.main .page .uploader .el-upload-dragger {
+  border-radius: 20px;
+  border: 1.5px dashed #c9cede;
+  background: #f7f8fd;
+  padding: 30px 10px;
+}
+.main .page .uploader .el-upload-dragger:hover {
+  border-color: #17181d;
+  background: #f3f4f9;
+}
+.main .page .uploader .el-icon--upload {
+  color: #17181d;
+  font-size: 46px;
+}
+.main .page .uploader .el-upload__text em { color: #3d5cff; font-style: normal; font-weight: 700; }
+.main .page .file-selected {
+  border: none;
+  background: #eaf8ef;
+  color: #146c38;
+  border-radius: 14px;
+}
+.main .page .rule-item .el-icon { color: #17181d !important; }
+.main .page .tip-list { color: #5b6275; }
+
+/* ---------- 教师评阅 ---------- */
+.main .page .summary .sum-title { color: #14161c; font-weight: 800; }
+.main .page .kpi-item {
+  background: #f5f6fb;
+  border: none;
+  border-radius: 16px;
+}
+.main .page .kpi-item .kpi-label { color: #7a8194; font-weight: 600; }
+.main .page .kpi-item .kpi-val { color: #14161c; font-weight: 800; }
+.main .page .kpi-item .kpi-val.ok { color: #146c38; }
+.main .page .kpi-item .kpi-val.bad { color: #b42318; }
+.main .page .dims .dims-title { color: #262b3a; font-weight: 700; }
+.main .page .dim-row .dim-name { color: #3c4356; }
+.main .page .review-panel { margin-top: 16px; }
+
+/* ---------- 评价标准与模板 ---------- */
+.main .page .std-tabs .el-tabs__header {
+  border-bottom-color: #eef0f6;
+}
+.main .page .std-tabs .el-tabs__item {
+  font-weight: 700;
+}
+.main .page .weight-bar {
+  background: #f5f6fb;
+  border: none;
+  border-radius: 16px;
+  color: #3c4356;
+  font-weight: 600;
+}
+.main .page .weight-bar .weight-total { color: #14161c; font-weight: 800; }
+.main .page .weight-bar .weight-total.ok { color: #146c38; }
+.main .page .weight-bar .weight-total.bad { color: #b42318; }
+.main .page .std-dim {
+  background: #f5f6fb;
+  border: none;
+  border-radius: 18px;
+  padding: 16px 18px 4px;
+}
+.main .page .std-dim .std-dim-title { color: #14161c; font-weight: 700; }
+.main .page .std-dim .std-dim-desc { color: #7a8194; }
+.main .page .cat-name-cell { font-weight: 700; color: #14161c; }
+.main .page .sample-issue { color: #5b6275; }
+.main .page .table-foot { color: #7a8194; }
+
+/* ---------- 角色与权限 ---------- */
+.main .page .role-grid .role-card {
+  border: none;
+  border-radius: 24px;
+  padding: 20px 22px;
+}
+.main .page .role-grid .role-card:nth-child(1) { background: #e2e7ff; }
+.main .page .role-grid .role-card:nth-child(2) { background: #f6d97c; }
+.main .page .role-grid .role-card:nth-child(3) { background: #f3a9ef; }
+.main .page .role-grid .role-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+  color: #1b1f2b;
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 40, 0.05);
+}
+.main .page .role-grid .role-name { color: #14161c; font-weight: 800; }
+.main .page .role-grid .role-home { color: #3d4457; font-weight: 600; }
+.main .page .role-grid .role-duty { color: #2b2f3a; }
+.main .page .role-grid .perm-list li { color: #1f2328; font-weight: 500; }
+.main .page .role-grid .perm-list .el-icon { color: #17181d; }
+
+/* ---------- 我的论文 / 评阅论文列表 ---------- */
+.main .page .el-table .el-button.is-link {
+  font-weight: 700;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1100px) {
+  .main .page .summary-grid .sum-card { min-height: 104px; }
+}
+@media (max-width: 768px) {
+  .main .page .summary-grid .sum-value { font-size: 26px; }
+  .main .page .kpi-grid .kpi-card { min-height: 120px; }
+  .main .page .role-grid .role-card { padding: 16px; }
+}
