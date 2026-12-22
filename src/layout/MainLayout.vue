@@ -236,8 +236,8 @@ const ROLE_MENUS = {
   teacher: [
     { path: '/teacher/dashboard', title: '评阅工作台', icon: 'HomeFilled' },
     { path: '/teacher/papers', title: '审查论文', icon: 'Reading' },
-    { path: '/teacher/assistant', title: '评阅助手', icon: 'MagicStick' },
-    { path: '/teacher/library', title: '论文库', icon: 'Collection' }
+    { path: '/teacher/library', title: '论文库', icon: 'Collection' },
+    { path: '/teacher/assistant', title: '评阅助手', icon: 'MagicStick' }
   ],
   admin: [
     { path: '/admin/dashboard', title: '管理台', icon: 'HomeFilled' },

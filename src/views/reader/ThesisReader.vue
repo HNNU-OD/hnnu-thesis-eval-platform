@@ -1640,7 +1640,7 @@ function onKeydown(e) {
     else if (activeId.value) closePopover()
   } else if (e.key === 'Backspace' && !typing) {
     const anno = activeAnno.value
-    if (anno && anno.type === 'box') {
+    if (anno) {
       e.preventDefault()
       deleteAnno(anno.id)
     }
