@@ -2110,7 +2110,7 @@ onBeforeUnmount(() => {
 
 /* ============================== 批注气泡 ============================== */
 .popover {
-  position: fixed; z-index: 120; width: 372px;
+  position: fixed; z-index: 30; width: 372px;
   background: #fff; border: 1px solid #e6e7ea; border-radius: 16px;
   box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
   display: flex; flex-direction: column; overflow: hidden;
