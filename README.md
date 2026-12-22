@@ -1,54 +1,143 @@
 # 湖南师范大学 · 本科毕业论文评测平台（前端）
 
-面向本科毕业论文评阅场景的前端项目，基于 **Vue 3 + Vite 5 + Vue Router 4 + Element Plus** 构建，包含学生、教师、管理员三端工作台，支持本地演示数据与 Spring Boot 后端两种运行模式。
+基于 **Vue 3 + Vite 5 + Vue Router 4 + Element Plus** 的本科毕业论文评阅前端项目，包含学生端、教师端、管理员端三套工作台，支持本地模拟数据与 Spring Boot 后端两种模式。
 
-## 功能概览
+没有启动后端也能直接运行：后端不可用时前端会自动使用本地演示数据，方便在本地查看和调试全部页面。
 
-- **学生端**：工作台、上传论文、我的论文；论文查看器严格只读（翻页、搜索、缩放、下载 PDF / Word），不展示任何评测结果与 AI 能力。
-- **教师端**：评阅工作台、审查论文、评阅助手（与工作台数据联动）、论文库、评阅意见填写、原文批注。
-- **管理员端**：管理台、论文库、评价标准与模板、角色与权限。
-- **通用能力**：独立全屏设置页、界面偏好持久化、响应式移动端抽屉导航、导出 PDF / Word。
+---
 
-## 技术栈
+## 一、下载代码
 
-- Vue 3（`<script setup>`）
-- Vite 5 + `vite-plugin-singlefile`
-- Vue Router 4（Hash 模式）
-- Element Plus 2 + `@element-plus/icons-vue`
+### 方式 1：直接下载压缩包（最简单）
 
-## 快速开始
+1. 打开 GitHub 仓库主页：<https://github.com/HNNU-OD/hnnu-thesis-eval-platform>
+2. 点击页面右上角绿色的 **Code** 按钮，选择 **Download ZIP**。
+3. 下载完成后解压到一个目录，例如 `E:\shixun\thesis-eval-platform`。
 
-环境要求：Node.js ≥ 18。
+### 方式 2：使用 Git 克隆
+
+已安装 Git 的话，可以在终端执行：
+
+```bash
+git clone https://github.com/HNNU-OD/hnnu-thesis-eval-platform.git
+cd hnnu-thesis-eval-platform
+```
+
+如果想直接拉取协作分支 `hjh`：
+
+```bash
+git clone -b hjh https://github.com/HNNU-OD/hnnu-thesis-eval-platform.git
+cd hnnu-thesis-eval-platform
+```
+
+---
+
+## 二、准备运行环境
+
+需要先在本机安装 **Node.js 18 或更高版本**（推荐 Node.js 20 / 22 LTS），安装包自带 `npm`。
+
+- Node.js 下载地址：<https://nodejs.org/zh-cn/download>
+- 安装完成后，重新打开终端，执行下面命令确认环境：
+
+```bash
+node -v
+npm -v
+```
+
+能正常显示版本号即可继续。若提示找不到命令，请重启终端或检查 Node.js 是否已加入系统环境变量。
+
+---
+
+## 三、安装依赖并启动
+
+在项目根目录（能看到 `package.json` 的那个目录）打开终端，依次执行：
 
 ```bash
 npm install
-npm run dev      # 启动开发服务器，默认 http://127.0.0.1:5173
-npm run build    # 构建到 dist/（单文件 index.html）
-npm run preview  # 本地预览构建产物
+npm run dev
 ```
 
-Windows 用户也可以直接双击根目录的 `启动.bat`。
+启动成功后终端会显示类似内容：
 
-## 环境变量
+```text
+Local:   http://127.0.0.1:5173/
+```
 
-复制 `.env.example` 为 `.env.local` 后按需修改：
+浏览器一般会自动打开页面；如果没有自动打开，手动访问 <http://127.0.0.1:5173> 即可。
+
+> 运行期间请保持终端窗口打开；需要停止服务时，在终端按 `Ctrl + C`。
+
+### Windows 一键启动
+
+Windows 用户也可以直接双击项目根目录的 **`启动.bat`**：首次运行会自动执行 `npm install`，随后启动开发服务器。
+
+### 国内网络安装较慢时（可选）
+
+```bash
+npm config set registry https://registry.npmmirror.com
+npm install
+```
+
+---
+
+## 四、演示账号
+
+| 角色 | 账号 | 密码 |
+| --- | --- | --- |
+| 学生 | `2022080101` | `123456` |
+| 教师 | `T1001` | `123456` |
+| 管理员 | `admin` | `123456` |
+
+---
+
+## 五、连接后端（可选）
+
+默认不配置也能运行。需要联调 Spring Boot 后端时，在项目根目录新建 `.env.local`：
 
 ```dotenv
 VITE_API_BASE=http://127.0.0.1:8080/api
 ```
 
-- 后端可用时自动连接接口并同步论文、评阅记录与评价标准。
-- 后端不可用时自动降级为本地模拟数据，并通过 `localStorage` 持久化，可直接预览全部界面。
+修改环境变量后需要重新执行 `npm run dev`。
 
-## 演示账号
+---
 
-| 角色 | 账号 | 密码 | 说明 |
-| --- | --- | --- | --- |
-| 学生 | `2022080101` | `123456` | 张明 · 信息科学与工程学院 |
-| 教师 | `T1001` | `123456` | 李华 · 教师评阅 |
-| 管理员 | `admin` | `123456` | 教务管理员 |
+## 六、常用命令
 
-## 目录结构
+| 命令 | 作用 |
+| --- | --- |
+| `npm install` | 安装项目依赖（首次运行前执行一次） |
+| `npm run dev` | 启动本地开发服务器，默认 `http://127.0.0.1:5173` |
+| `npm run build` | 构建生产版本，产物为 `dist/index.html` 单文件 |
+| `npm run preview` | 本地预览构建后的页面 |
+
+---
+
+## 七、常见问题
+
+**1. 提示 `npm` / `node` 不是内部或外部命令**
+
+尚未安装 Node.js，或安装后没有重新打开终端。安装 Node.js LTS 后重开终端再试。
+
+**2. 提示 `'vite' 不是内部或外部命令`**
+
+还没有安装依赖，先在项目根目录执行 `npm install`。
+
+**3. 5173 端口被占用**
+
+可以换一个端口启动：
+
+```bash
+npm run dev -- --port 5174
+```
+
+**4. 页面打开空白或数据不对**
+
+先确认终端里的 `npm run dev` 没有报错，再强制刷新浏览器（`Ctrl + F5`）。如仍异常，删除 `node_modules` 后重新 `npm install`。
+
+---
+
+## 八、项目结构
 
 ```text
 .
@@ -72,43 +161,15 @@ VITE_API_BASE=http://127.0.0.1:8080/api
 │  ├─ App.vue                 # 根组件
 │  └─ main.js                 # 应用入口
 ├─ .env.example
-├─ .editorconfig
-├─ .gitignore
 ├─ index.html
 ├─ vite.config.js
-└─ package.json
+├─ package.json
+└─ 启动.bat                   # Windows 一键启动脚本
 ```
 
-## 路由说明
+## 九、主要功能
 
-| 路径 | 页面 | 可访问角色 |
-| --- | --- | --- |
-| `/login` | 登录 | 公开 |
-| `/student/dashboard` | 学生工作台 | 学生 |
-| `/student/upload` | 上传论文 | 学生 |
-| `/student/papers` | 我的论文 | 学生 |
-| `/teacher/dashboard` | 评阅工作台 | 教师 |
-| `/teacher/papers` | 审查论文 | 教师 |
-| `/teacher/assistant` | 评阅助手 | 教师 |
-| `/teacher/library` | 论文库 | 教师 |
-| `/teacher/report/:id?` | 评阅意见 | 教师 |
-| `/admin/dashboard` | 管理台 | 管理员 |
-| `/admin/library` | 论文库 | 管理员 |
-| `/admin/standards` | 评价标准与模板 | 管理员 |
-| `/admin/roles` | 角色与权限 | 管理员 |
-| `/reader/:id?` | 论文查看 / 批注 | 所有已登录角色 |
-| `/settings` | 设置 | 所有已登录角色 |
-
-## 构建与部署
-
-```bash
-npm run build
-```
-
-构建产物位于 `dist/`，通过 `vite-plugin-singlefile` 内联为单个 `index.html`，可直接上传到任意静态托管平台，也可以直接双击本地打开预览。
-
-## 说明
-
-- 前端路由守卫按角色隔离访问，学生角色仅允许访问学生端页面、只读论文查看器与设置页。
-- 评阅助手为纯前端本地规则实现，基于当前工作台论文数据生成回答，不依赖外部 AI 服务。
-- 论文查看器中的 PDF / Word 导出均在浏览器本地生成，无需后端参与。
+- **学生端**：工作台、上传论文、我的论文；论文查看器严格只读（翻页、搜索、缩放、下载 PDF / Word），不展示评测结果与 AI 能力。
+- **教师端**：评阅工作台、审查论文、评阅助手（与工作台数据联动）、论文库、评阅意见填写、原文批注。
+- **管理员端**：管理台、论文库、评价标准与模板、角色与权限。
+- **通用能力**：独立全屏设置页、界面偏好持久化、响应式移动端抽屉导航、本地导出 PDF / Word。
