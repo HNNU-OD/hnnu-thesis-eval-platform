@@ -3,7 +3,6 @@
     <div class="bento-top">
       <div class="hi-block">
         <h1 class="bento-hi"><span class="emo">✨</span>评阅助手</h1>
-        <div class="asst-sub">与评阅工作台实时联动 · 基于当前待评阅与已评阅数据</div>
       </div>
       <div class="bento-date">
         <el-icon :size="15"><Calendar /></el-icon>
@@ -354,12 +353,6 @@ onMounted(async () => {
 
 <style scoped>
 .hi-block { min-width: 0; }
-.asst-sub {
-  margin-top: 5px;
-  padding-left: 2px;
-  font-size: 12.5px;
-  color: #7a8194;
-}
 .asst-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 360px);
@@ -684,6 +677,5 @@ onMounted(async () => {
   .asst-chat-head { padding: 14px 14px 12px; }
   .asst-body { padding: 14px 12px 8px; }
   .asst-compose { padding: 10px 12px 12px; }
-  .asst-sub { display: none; }
 }
 </style>

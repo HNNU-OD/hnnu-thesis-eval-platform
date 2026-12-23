@@ -134,8 +134,9 @@
       <main
         ref="viewerRef"
         class="viewer"
-        :class="{ 'cursor-box': !readOnly && tool === 'box', 'cursor-note': !readOnly && tool === 'note', 'read-only': readOnly }"
+        :class="{ 'cursor-box': !readOnly && tool === 'box', 'cursor-note': !readOnly && tool === 'note', 'read-only': readOnly, 'is-panning': isPanning }"
         @scroll="onScroll"
+        @mousedown="onViewerMouseDown"
         @mouseup="onViewerMouseUp"
       >
         <template v-if="paper">
@@ -214,8 +215,20 @@
                       background: colorMeta(a.color).soft
                     }"
                     :data-anno-id="a.id"
-                    @click.stop="openAnnoById(a.id, $event)"
-                  ></div>
+                    @mousedown.stop.prevent="onBoxMouseDown($event, a)"
+                    @click.stop
+                  >
+                    <span
+                      v-for="dir in RESIZE_DIRS"
+                      v-show="activeId === a.id"
+                      :key="dir"
+                      class="anno-handle"
+                      :class="'handle-' + dir"
+                      :style="{ borderColor: colorMeta(a.color).dot }"
+                      @mousedown.stop.prevent="onBoxResizeStart($event, a, dir)"
+                      @click.stop
+                    ></span>
+                  </div>
                   <button
                     v-else-if="a.type === 'note' && showAnno"
                     class="anno-note"
@@ -349,7 +362,7 @@
               </button>
               <span class="pop-dot" :style="{ background: activeColorMeta.dot }" title="切换便签颜色" @click="cycleActiveColor"></span>
               <button class="send-btn" :disabled="!quickNoteText.trim()" @click="sendQuickNote(false)">
-                发送 <el-icon :size="13"><Position /></el-icon>
+                保存 <el-icon :size="13"><Check /></el-icon>
               </button>
             </div>
           </div>
@@ -413,18 +426,38 @@
         </button>
       </div>
 
-      <div v-if="activeAnno.type === 'box'" class="pop-quote pop-box" :style="{ background: colorMeta(activeAnno.color).bg }">
-        区域框选（第 {{ activeAnno.page }} 页）
-      </div>
-      <div v-else-if="activeAnno.type !== 'note'" class="pop-quote">“{{ activeAnno.quote }}”</div>
+      <div v-if="activeAnno.type !== 'box' && activeAnno.type !== 'note'" class="pop-quote">“{{ activeAnno.quote }}”</div>
 
       <div ref="threadRef" class="pop-thread">
-        <div v-for="m in activeAnno.messages" :key="m.id" class="msg" :class="{ 'is-ai': m.role === 'ai' }">
+        <div v-for="m in activeAnno.messages" :key="m.id" class="msg" :class="{ 'is-ai': m.role === 'ai', 'is-editing': editingMsgId === m.id }">
           <div class="msg-head">
             <span class="msg-author" :class="{ ai: m.role === 'ai' }">{{ m.role === 'ai' ? 'AI 助手' : m.author }}</span>
             <span class="msg-time">{{ timeAgo(m.time) }}</span>
+            <button
+              v-if="m.role !== 'ai' && !readOnly"
+              class="msg-edit-btn"
+              type="button"
+              title="修改批注"
+              @click="startEditMessage(m)"
+            >
+              <el-icon :size="12"><EditPen /></el-icon>
+            </button>
           </div>
-          <div class="msg-text">{{ m.text }}</div>
+          <template v-if="editingMsgId === m.id">
+            <textarea
+              v-model="editingText"
+              class="msg-edit-input"
+              rows="2"
+              placeholder="修改批注内容"
+              @keydown.esc.stop.prevent="cancelEditMessage"
+              @keydown.enter.exact.prevent="saveEditMessage"
+            ></textarea>
+            <div class="msg-edit-actions">
+              <button class="msg-cancel-btn" type="button" @click="cancelEditMessage">取消</button>
+              <button class="msg-save-btn" type="button" :disabled="!editingText.trim()" @click="saveEditMessage">保存修改</button>
+            </div>
+          </template>
+          <div v-else class="msg-text">{{ m.text }}</div>
         </div>
         <div v-if="aiThinking && aiThinkingId === activeAnno.id" class="msg is-ai">
           <div class="msg-head"><span class="msg-author ai">AI 助手</span></div>
@@ -448,7 +481,7 @@
           <span class="pop-at" title="提及成员">@</span>
           <span class="pop-dot" :style="{ background: colorMeta(activeAnno.color).dot }" title="切换颜色" @click="cycleAnnoColor"></span>
           <button class="send-btn" :disabled="!popText.trim()" @click="sendComment(false)">
-            发送 <el-icon :size="13"><Position /></el-icon>
+            保存 <el-icon :size="13"><Check /></el-icon>
           </button>
         </div>
       </div>
@@ -463,7 +496,7 @@ import { ElMessage } from 'element-plus'
 import {
   ArrowLeft, ArrowRight, ZoomIn, ZoomOut, ArrowDown, Expand, FullScreen,
   Brush, EditPen, Crop, ChatDotRound, View, Hide, Search, Download, Document,
-  MagicStick, Position, Delete, Close, Reading
+  MagicStick, Check, Delete, Close, Reading
 } from '@element-plus/icons-vue'
 import { auth, roleHome } from '../../store/auth'
 import { state } from '../../store/papers'
@@ -497,6 +530,7 @@ const colorMap = Object.fromEntries(COLOR_LIST.map((c) => [c.key, c]))
 function colorMeta(key) {
   return colorMap[key] || COLOR_LIST[0]
 }
+const RESIZE_DIRS = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']
 
 const isMobile = ref(typeof window !== 'undefined' && window.innerWidth < 860)
 const panelOpen = ref(typeof window !== 'undefined' ? window.innerWidth >= 1100 : true)
@@ -758,13 +792,13 @@ function setZoomMode(mode) {
   zoomMode.value = mode
 }
 
-function scrollToPage(no) {
+function scrollToPage(no, instant = false) {
   const n = Math.min(pages.value.length, Math.max(1, Number(no) || 1))
   const el = pageEls[n]
   const v = viewerRef.value
   if (el && v) {
     const delta = el.getBoundingClientRect().top - v.getBoundingClientRect().top
-    v.scrollTo({ top: Math.max(0, v.scrollTop + delta - 14), behavior: 'smooth' })
+    v.scrollTo({ top: Math.max(0, v.scrollTop + delta - 14), behavior: instant ? 'auto' : 'smooth' })
   }
   currentPage.value = n
   pageInput.value = String(n)
@@ -915,21 +949,262 @@ function askSelectionAI() {
 const dragRect = ref(null)
 const dragPage = ref(0)
 let dragStart = { x: 0, y: 0 }
+let dragFallbackAnno = null
+const isPanning = ref(false)
+let suppressClickUntil = 0
+function suppressPageClick() {
+  suppressClickUntil = Date.now() + 350
+}
+function clampPct(v, max) {
+  return Math.min(Math.max(v, 0), Math.max(0, max))
+}
 
-function onPageMouseDown(e, pg) {
-  if (readOnly.value) return
-  if (tool.value !== 'box' || e.button !== 0) return
-  if (e.target.closest && e.target.closest('.anno-note, .popover')) return
+/* ---------- 框选：单击选中，拖住选中框即可移动（允许互相重叠） ---------- */
+let boxDrag = null
+
+function onBoxMouseDown(e, a) {
+  if (readOnly.value || e.button !== 0) return
+  const pageEl = pageEls[a.page]
+  if (!pageEl) return
+  hideSelToolbar()
+  colorMenuOpen.value = false
+
+  // 框选工具且当前没有选中任何框：在已有框内拖动直接拉出新框（允许重叠）；单击则选中该框
+  if (tool.value === 'box' && !activeId.value) {
+    beginBoxDraw(e, a.page, a)
+    return
+  }
+
+  openAnnoById(a.id, { currentTarget: e.currentTarget })
+  const rect = pageEl.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  boxDrag = {
+    anno: a,
+    startX: e.clientX,
+    startY: e.clientY,
+    ox: Number(a.x) || 0,
+    oy: Number(a.y) || 0,
+    pageW: rect.width,
+    pageH: rect.height,
+    moved: false
+  }
+  window.addEventListener('mousemove', onBoxMove)
+  window.addEventListener('mouseup', onBoxMoveEnd)
+}
+
+function onBoxMove(e) {
+  if (!boxDrag) return
+  const dx = e.clientX - boxDrag.startX
+  const dy = e.clientY - boxDrag.startY
+  if (!boxDrag.moved) {
+    if (Math.hypot(dx, dy) < 3) return
+    boxDrag.moved = true
+  }
+  const a = boxDrag.anno
+  const w = Number(a.w) || 0
+  const h = Number(a.h) || 0
+  a.x = +clampPct(boxDrag.ox + (dx / boxDrag.pageW) * 100, 100 - w).toFixed(2)
+  a.y = +clampPct(boxDrag.oy + (dy / boxDrag.pageH) * 100, 100 - h).toFixed(2)
+  nextTick(repositionPopover)
+}
+
+function onBoxMoveEnd() {
+  window.removeEventListener('mousemove', onBoxMove)
+  window.removeEventListener('mouseup', onBoxMoveEnd)
+  const d = boxDrag
+  boxDrag = null
+  if (d && d.moved) persistAnnos()
+}
+
+/* ---------- 缩放：选中框后拖动 8 个方向的手柄调整大小 ---------- */
+let boxResize = null
+const MIN_BOX_PCT = 2
+
+function onBoxResizeStart(e, a, dir) {
+  if (readOnly.value || e.button !== 0) return
+  const pageEl = pageEls[a.page]
+  if (!pageEl) return
+  const rect = pageEl.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  boxResize = {
+    anno: a,
+    dir,
+    startX: e.clientX,
+    startY: e.clientY,
+    ox: Number(a.x) || 0,
+    oy: Number(a.y) || 0,
+    ow: Number(a.w) || 0,
+    oh: Number(a.h) || 0,
+    pageW: rect.width,
+    pageH: rect.height,
+    moved: false
+  }
+  window.addEventListener('mousemove', onBoxResizeMove)
+  window.addEventListener('mouseup', onBoxResizeEnd)
+}
+
+function onBoxResizeMove(e) {
+  if (!boxResize) return
+  const { dir, pageW, pageH, ox, oy, ow, oh } = boxResize
+  const dx = ((e.clientX - boxResize.startX) / pageW) * 100
+  const dy = ((e.clientY - boxResize.startY) / pageH) * 100
+  let x = ox
+  let y = oy
+  let w = ow
+  let h = oh
+
+  if (dir.includes('e')) {
+    w = clampPct(ow + dx, 100 - ox)
+    w = Math.max(MIN_BOX_PCT, w)
+  }
+  if (dir.includes('s')) {
+    h = clampPct(oh + dy, 100 - oy)
+    h = Math.max(MIN_BOX_PCT, h)
+  }
+  if (dir.includes('w')) {
+    const right = ox + ow
+    x = clampPct(ox + dx, right - MIN_BOX_PCT)
+    w = right - x
+  }
+  if (dir.includes('n')) {
+    const bottom = oy + oh
+    y = clampPct(oy + dy, bottom - MIN_BOX_PCT)
+    h = bottom - y
+  }
+
+  const a = boxResize.anno
+  a.x = +x.toFixed(2)
+  a.y = +y.toFixed(2)
+  a.w = +w.toFixed(2)
+  a.h = +h.toFixed(2)
+  boxResize.moved = true
+  nextTick(repositionPopover)
+}
+
+function onBoxResizeEnd() {
+  window.removeEventListener('mousemove', onBoxResizeMove)
+  window.removeEventListener('mouseup', onBoxResizeEnd)
+  const d = boxResize
+  boxResize = null
+  if (d && d.moved) persistAnnos()
+}
+
+/* ---------- 画布平移：没有拖动框时，按住空白处可拖动页面 ---------- */
+let panState = null
+
+function beginPan(e) {
+  const v = viewerRef.value
+  if (!v || panState) return
+  panState = {
+    startX: e.clientX,
+    startY: e.clientY,
+    left: v.scrollLeft,
+    top: v.scrollTop,
+    moved: false
+  }
+  window.addEventListener('mousemove', onPanMove)
+  window.addEventListener('mouseup', onPanEnd)
+}
+
+function onPanMove(e) {
+  if (!panState) return
+  const dx = e.clientX - panState.startX
+  const dy = e.clientY - panState.startY
+  if (!panState.moved) {
+    if (Math.hypot(dx, dy) < 4) return
+    panState.moved = true
+    isPanning.value = true
+    suppressPageClick()
+  }
+  const v = viewerRef.value
+  if (!v) return
+  v.scrollLeft = panState.left - dx
+  v.scrollTop = panState.top - dy
+}
+
+function onPanEnd() {
+  window.removeEventListener('mousemove', onPanMove)
+  window.removeEventListener('mouseup', onPanEnd)
+  panState = null
+  isPanning.value = false
+}
+
+function onViewerMouseDown(e) {
+  if (e.defaultPrevented) return
+  const t = e.target
+  const closest = (sel) => !!(t.closest && t.closest(sel))
+
+  // 鼠标中键始终用于平移画布
+  if (e.button === 1) {
+    if (closest('.popover, .color-menu, .sel-toolbar')) return
+    e.preventDefault()
+    beginPan(e)
+    return
+  }
+  if (e.button !== 0) return
+  if (closest('.anno-box, .anno-note, .hl, .popover, .color-menu, .sel-toolbar, button, a, input, textarea, select, label')) return
+
+  // 已选中批注时，在框外按下表示取消选择；继续拖动则平移画布
+  if (!readOnly.value && activeId.value) {
+    closePopover()
+    hideSelToolbar()
+    suppressPageClick()
+    e.preventDefault()
+    beginPan(e)
+    return
+  }
+
+  // 框选工具在页面空白处按下由 onPageMouseDown 负责拉框；页面背景仍可平移
+  if (!readOnly.value && tool.value === 'box' && closest('.page')) return
+
+  // 便签工具：单击放置便签；若发生拖动则平移画布并抑制这次点击
+  if (!readOnly.value && tool.value === 'note' && closest('.page')) {
+    beginPan(e)
+    return
+  }
+
+  // 高亮 / 下划线工具下，从正文文字上按下仍保留原生文字选择
+  if (closest('.blk')) return
+
   e.preventDefault()
-  const el = pageEls[pg.no] || e.currentTarget
+  beginPan(e)
+}
+
+function beginBoxDraw(e, pgNo, fallbackAnno = null) {
+  const el = pageEls[pgNo]
+  if (!el) return
   const rect = el.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
   const sx = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100))
   const sy = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100))
-  dragPage.value = pg.no
+  dragPage.value = pgNo
   dragStart = { x: sx, y: sy }
+  dragFallbackAnno = fallbackAnno
   dragRect.value = { x: sx, y: sy, w: 0, h: 0 }
   window.addEventListener('mousemove', onDragMove)
   window.addEventListener('mouseup', onDragEnd)
+}
+
+function onPageMouseDown(e, pg) {
+  if (e.button !== 0) return
+  if (e.target.closest && e.target.closest('.anno-note, .popover, .anno-box, .hl')) return
+
+  // 已有选中框时：点击框外直接取消选择；拖拽框外则平移画布
+  if (!readOnly.value && activeId.value) {
+    closePopover()
+    hideSelToolbar()
+    suppressPageClick()
+    e.preventDefault()
+    e.stopPropagation()
+    beginPan(e)
+    return
+  }
+
+  if (readOnly.value) return
+  if (tool.value !== 'box') return
+  e.preventDefault()
+  e.stopPropagation()
+  beginBoxDraw(e, pg.no)
 }
 
 function onDragMove(e) {
@@ -952,9 +1227,16 @@ function onDragEnd() {
   window.removeEventListener('mouseup', onDragEnd)
   const r = dragRect.value
   const pg = dragPage.value
+  const fallback = dragFallbackAnno
   dragRect.value = null
   dragPage.value = 0
-  if (!r || r.w < 2 || r.h < 2) return
+  dragFallbackAnno = null
+  if (!r || r.w < 2 || r.h < 2) {
+    // 在已有框内单击（未拖动）时，选中该框
+    if (fallback) nextTick(() => openAnnoById(fallback.id))
+    return
+  }
+  suppressPageClick()
   const anno = addAnno({
     type: 'box',
     page: pg,
@@ -965,10 +1247,15 @@ function onDragEnd() {
     quote: '区域框选',
     color: activeColor.value
   })
+  // 初次标框后默认选中该框
   if (anno) nextTick(() => openAnnoById(anno.id))
 }
 
 function onPageClick(e, pg) {
+  if (Date.now() < suppressClickUntil) {
+    suppressClickUntil = 0
+    return
+  }
   if (readOnly.value) return
   if (tool.value === 'box') return
   if (tool.value === 'note') {
@@ -981,7 +1268,8 @@ function onPageClick(e, pg) {
     if (anno) nextTick(() => openAnnoById(anno.id))
     return
   }
-  // 点击空白处关闭气泡
+  // 点击空白处取消选择并关闭气泡
+  if (e.target.closest && e.target.closest('.anno-box, .anno-note, .popover')) return
   closePopover()
 }
 
@@ -989,9 +1277,12 @@ function onPageClick(e, pg) {
 const activeId = ref('')
 const activeAnno = computed(() => curAnnos.value.find((a) => a.id === activeId.value) || null)
 const anchorRect = ref(null)
+const anchorOffset = ref(null)
 const popoverRef = ref(null)
 const threadRef = ref(null)
 const popText = ref('')
+const editingMsgId = ref('')
+const editingText = ref('')
 const aiThinking = ref(false)
 const aiThinkingId = ref('')
 
@@ -999,6 +1290,7 @@ function openAnnoById(id, e) {
   if (readOnly.value) return
   const a = curAnnos.value.find((x) => x.id === id)
   if (!a) return
+  cancelEditMessage()
   hideSelToolbar()
   colorMenuOpen.value = false
   let rect = null
@@ -1009,21 +1301,45 @@ function openAnnoById(id, e) {
     if (el) rect = el.getBoundingClientRect()
   }
   anchorRect.value = rect
+  anchorOffset.value = rect && !isMobile.value && isAnchorVisible(rect) ? computePopoverOffset(rect) : null
   activeId.value = id
   popText.value = ''
   nextTick(scrollThreadBottom)
 }
 
 function closePopover() {
+  cancelEditMessage()
   activeId.value = ''
   popText.value = ''
   anchorRect.value = null
+  anchorOffset.value = null
+}
+
+function isAnchorVisible(r) {
+  return r.bottom > 70 && r.top < window.innerHeight - 8 && r.right > 8 && r.left < window.innerWidth - 8
+}
+
+function computePopoverOffset(r) {
+  const w = 372
+  const maxH = Math.min(560, window.innerHeight - 96)
+  let left = r.right + 14
+  if (left + w > window.innerWidth - 10) left = r.left - w - 14
+  if (left < 10) left = Math.max(10, Math.min(window.innerWidth - w - 10, r.left))
+  let top = r.top - 12
+  // 仅在批注框进入视口时确定一次相对偏移；之后随框一起滚动（可滚出屏幕）
+  top = Math.max(66, Math.min(window.innerHeight - maxH - 10, top))
+  return { x: left - r.left, y: top - r.top }
 }
 
 function repositionPopover() {
   if (!activeId.value) return
   const el = document.querySelector(`[data-anno-id="${activeId.value}"]`)
-  if (el) anchorRect.value = el.getBoundingClientRect()
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  anchorRect.value = r
+  if (!anchorOffset.value && !isMobile.value && isAnchorVisible(r)) {
+    anchorOffset.value = computePopoverOffset(r)
+  }
 }
 
 const popoverStyle = computed(() => {
@@ -1033,13 +1349,15 @@ const popoverStyle = computed(() => {
   const w = 372
   const maxH = Math.min(560, window.innerHeight - 96)
   const r = anchorRect.value
-  if (!r) return { left: 'calc(100% - 390px)', top: '70px', width: w + 'px', maxHeight: maxH + 'px' }
-  let left = r.right + 14
-  if (left + w > window.innerWidth - 10) left = r.left - w - 14
-  if (left < 10) left = Math.max(10, Math.min(window.innerWidth - w - 10, r.left))
-  let top = r.top - 12
-  top = Math.max(66, Math.min(window.innerHeight - maxH - 10, top))
-  return { left: left + 'px', top: top + 'px', width: w + 'px', maxHeight: maxH + 'px' }
+  if (!r || !anchorOffset.value) {
+    return { left: 'calc(100% - 390px)', top: '70px', width: w + 'px', maxHeight: maxH + 'px' }
+  }
+  return {
+    left: r.left + anchorOffset.value.x + 'px',
+    top: r.top + anchorOffset.value.y + 'px',
+    width: w + 'px',
+    maxHeight: maxH + 'px'
+  }
 })
 
 function scrollThreadBottom() {
@@ -1126,6 +1444,45 @@ function sendComment(askAi) {
   scrollThreadBottom()
 }
 
+function startEditMessage(m) {
+  if (readOnly.value || !m || m.role === 'ai') return
+  editingMsgId.value = m.id
+  editingText.value = m.text || ''
+  nextTick(() => {
+    const el = document.querySelector('.msg-edit-input')
+    if (el) {
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    }
+  })
+}
+
+function cancelEditMessage() {
+  editingMsgId.value = ''
+  editingText.value = ''
+}
+
+function saveEditMessage() {
+  if (readOnly.value || !activeAnno.value || !editingMsgId.value) return
+  const text = editingText.value.trim()
+  if (!text) {
+    ElMessage.warning('请输入批注内容')
+    return
+  }
+  const anno = activeAnno.value
+  const msg = anno.messages.find((m) => m.id === editingMsgId.value)
+  if (!msg) {
+    cancelEditMessage()
+    return
+  }
+  msg.text = text
+  // 快速便签的首条消息就是便签正文，同步更新预览与搜索内容
+  if (anno.type === 'note' && anno.messages[0]?.id === msg.id) anno.quote = text
+  persistAnnos()
+  cancelEditMessage()
+  ElMessage.success('批注已修改')
+}
+
 /* ============================== 右侧栏：批注列表 / 快速便签 ============================== */
 const noteSearch = ref('')
 const noteSort = ref('new')
@@ -1149,7 +1506,7 @@ const filteredAnnos = computed(() => {
 })
 
 function focusAnno(a) {
-  scrollToPage(a.page)
+  scrollToPage(a.page, true)
   nextTick(() => {
     const el = document.querySelector(`[data-anno-id="${a.id}"]`)
     openAnnoById(a.id, el ? { currentTarget: el } : null)
@@ -1370,6 +1727,12 @@ function onKeydown(e) {
     if (selToolbar.show) hideSelToolbar()
     else if (colorMenuOpen.value) colorMenuOpen.value = false
     else if (activeId.value) closePopover()
+  } else if (e.key === 'Backspace' && !typing) {
+    const anno = activeAnno.value
+    if (anno) {
+      e.preventDefault()
+      deleteAnno(anno.id)
+    }
   }
 }
 
@@ -1419,6 +1782,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('mousemove', onDragMove)
   window.removeEventListener('mouseup', onDragEnd)
+  window.removeEventListener('mousemove', onBoxMove)
+  window.removeEventListener('mouseup', onBoxMoveEnd)
+  window.removeEventListener('mousemove', onBoxResizeMove)
+  window.removeEventListener('mouseup', onBoxResizeEnd)
+  window.removeEventListener('mousemove', onPanMove)
+  window.removeEventListener('mouseup', onPanEnd)
   flushAnnoSaves()
   for (const t of aiTimers.values()) clearTimeout(t)
   aiTimers.clear()
@@ -1558,6 +1927,8 @@ onBeforeUnmount(() => {
 }
 .viewer.cursor-box { cursor: crosshair; }
 .viewer.cursor-note { cursor: copy; }
+.viewer.is-panning { cursor: grabbing !important; }
+.viewer.is-panning .pages { user-select: none; }
 .viewer.cursor-box .pages, .viewer.cursor-note .pages { user-select: none; }
 
 .pages { width: 794px; margin: 0 auto; transform-origin: top center; }
@@ -1641,9 +2012,32 @@ onBeforeUnmount(() => {
 .anno-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .anno-box {
   position: absolute; border: 2px solid; border-radius: 4px; cursor: pointer;
-  pointer-events: auto; transition: box-shadow 0.15s;
+  pointer-events: auto; transition: box-shadow 0.15s; z-index: 2;
 }
-.anno-box.active, .anno-box:hover { box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25); }
+.anno-box:hover { box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.25); }
+.anno-box.active {
+  z-index: 3; cursor: move;
+  box-shadow: 0 0 0 2px rgba(23, 25, 28, 0.3), 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+.anno-handle {
+  position: absolute; width: 14px; height: 14px; z-index: 2; pointer-events: auto;
+}
+.anno-handle::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+  transform: translate(-50%, -50%); box-sizing: border-box; background: #fff;
+  border: 2px solid; border-color: inherit; border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+}
+.handle-n, .handle-s { left: 14px; right: 14px; width: auto; height: 14px; cursor: ns-resize; }
+.handle-w, .handle-e { top: 14px; bottom: 14px; width: 14px; height: auto; cursor: ew-resize; }
+.handle-n { top: -7px; }
+.handle-s { bottom: -7px; }
+.handle-w { left: -7px; }
+.handle-e { right: -7px; }
+.handle-nw { left: -7px; top: -7px; cursor: nwse-resize; }
+.handle-ne { right: -7px; top: -7px; cursor: nesw-resize; }
+.handle-sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
+.handle-se { right: -7px; bottom: -7px; cursor: nwse-resize; }
 .drag-box { border-style: dashed; pointer-events: none; }
 .anno-note {
   position: absolute; transform: translate(-50%, -50%);
@@ -1782,7 +2176,7 @@ onBeforeUnmount(() => {
 
 /* ============================== 批注气泡 ============================== */
 .popover {
-  position: fixed; z-index: 120; width: 372px;
+  position: fixed; z-index: 30; width: 372px;
   background: #fff; border: 1px solid #e6e7ea; border-radius: 16px;
   box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
   display: flex; flex-direction: column; overflow: hidden;
@@ -1799,12 +2193,32 @@ onBeforeUnmount(() => {
   margin: 0 14px 8px; padding: 7px 10px; font-size: 12px; line-height: 1.65; color: #4b5563;
   background: #f6f7f9; border-radius: 8px; max-height: 68px; overflow: auto; flex-shrink: 0;
 }
-.pop-box { height: 58px; border: 2px dashed #d9dde4; display: flex; align-items: center; justify-content: center; color: #6b7280; box-sizing: border-box; }
 .pop-thread { flex: 1; min-height: 64px; overflow: auto; padding: 2px 14px 8px; display: flex; flex-direction: column; gap: 11px; }
 .msg-head { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 2px; }
 .msg-author { font-weight: 600; color: #1f2328; }
 .msg-author.ai { color: #6b4ef5; }
-.msg-time { font-size: 11px; color: #9aa0a8; }
+.msg-time { flex: 1; font-size: 11px; color: #9aa0a8; }
+.msg-edit-btn {
+  width: 22px; height: 22px; padding: 0; border: none; border-radius: 6px; background: transparent;
+  color: #9aa0a8; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.msg-edit-btn:hover { background: #f2f3f5; color: #1f2328; }
+.msg-edit-input {
+  width: 100%; min-height: 54px; box-sizing: border-box; padding: 7px 9px;
+  border: 1px solid #d9dde4; border-radius: 8px; outline: none; resize: vertical;
+  background: #fff; color: #1f2328; font-family: inherit; font-size: 12.8px; line-height: 1.65;
+}
+.msg-edit-input:focus { border-color: #17191c; box-shadow: 0 0 0 2px rgba(23, 25, 28, 0.08); }
+.msg-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.msg-cancel-btn, .msg-save-btn {
+  height: 26px; padding: 0 10px; border-radius: 7px; font-size: 11.5px; cursor: pointer;
+}
+.msg-cancel-btn { border: 1px solid #e3e4e8; background: #fff; color: #5b6470; }
+.msg-cancel-btn:hover { background: #f6f7f8; }
+.msg-save-btn { border: none; background: #17191c; color: #fff; font-weight: 600; }
+.msg-save-btn:hover:not(:disabled) { background: #2a2e34; }
+.msg-save-btn:disabled { background: #c9ced6; cursor: default; }
+.msg.is-editing .msg-head { margin-bottom: 6px; }
 .msg-text { font-size: 12.8px; line-height: 1.75; color: #30363d; white-space: pre-wrap; word-break: break-word; }
 .msg-text.thinking { color: #8a919a; }
 .thread-empty { font-size: 12.5px; color: #9aa0a8; line-height: 1.75; padding: 6px 0; }
